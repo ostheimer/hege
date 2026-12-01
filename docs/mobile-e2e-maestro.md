@@ -76,6 +76,17 @@ Optionale Variablen:
 
 Die Flows liegen unter `.maestro/`. Test-IDs sind nur stabile Automatisierungsanker und ändern keine sichtbare Produktsprache.
 
+### Grenzentwurf
+
+`.maestro/ios-boundary-editor.yaml` prüft vier gezielt gesetzte GPS-Punkte, Entfernen/Rückgängig und den erhaltenen Entwurf nach erneutem Öffnen. Nur im eigenen, bereits angemeldeten Simulator mit Revierverwaltungsrecht und leerem lokalen Grenzentwurf ausführen. Vorhandene Nutzerentwürfe nicht verwerfen. Die Koordinaten sind angenommene Testpunkte; der Flow speichert keine Reviergrenze auf dem Server.
+
+```sh
+maestro --device <eigene-simulator-uuid> test \
+  -e APP_ID=app.hege.revier .maestro/ios-boundary-editor.yaml
+```
+
+Die lokale Abnahme vom 04.10.2026 ist im [Grenzeditor-Protokoll](./revierkarte-grenzeditor-v1.md) dokumentiert. Ein tatsächlicher Geh-/Fahrt-Test bleibt getrennt.
+
 ## Hochstand-Speicherabnahme
 
 `ios-facility-outlook-work.yaml` prüft den Ablauf über die native App. Voraussetzung sind ein angemeldeter lokaler Revierverwalter und eine eindeutig bezeichnete Testeinrichtung mit Hauptblickrichtung 334°, ohne weitere Fenster, Notizen oder Arbeiten. Die App muss mit der lokalen API und einer isolierten Testdatenbank verbunden sein. Echte Einrichtungen erfasst der Nutzer später vor Ort mit der App.
