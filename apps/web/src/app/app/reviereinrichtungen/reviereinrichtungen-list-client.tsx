@@ -111,6 +111,11 @@ export function ReviereinrichtungenListClient({
       startTransition(() => {
         router.refresh();
       });
+    } catch {
+      setDeleteMessage({
+        kind: "error",
+        text: "Die Reviereinrichtung konnte nicht gelöscht werden. Bitte Verbindung prüfen und erneut versuchen."
+      });
     } finally {
       setDeletingId(null);
     }
