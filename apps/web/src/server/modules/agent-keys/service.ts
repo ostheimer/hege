@@ -1,5 +1,4 @@
 import {
-  ASSIGNABLE_MEMBER_ROLES,
   type AgentKeyListResponse,
   type AgentKeySummary,
   type CreateAgentKeyPayload,
@@ -10,7 +9,12 @@ import {
 import { and, desc, eq, isNull } from "drizzle-orm";
 import { randomBytes, randomUUID } from "node:crypto";
 
-import { generateAgentKey, hashAgentSecret, resolveAgentKeyExpiry } from "../../auth/agent-keys";
+import {
+  AGENT_ALLOWED_ROLES,
+  generateAgentKey,
+  hashAgentSecret,
+  resolveAgentKeyExpiry
+} from "../../auth/agent-keys";
 import type { RequestContext } from "../../auth/context";
 import { hashPassword } from "../../auth/passwords";
 import { getDb, type HegeDb } from "../../db/client";
@@ -28,7 +32,6 @@ import { toIsoTimestamp } from "../../http/timestamps";
 import { assertPlatformAdminContext } from "../platform-users/service";
 
 const AGENT_EMAIL_DOMAIN = "agents.hege.invalid";
-const AGENT_ROLES: readonly Role[] = ASSIGNABLE_MEMBER_ROLES.filter((role) => role !== "platform-admin");
 
 // ---------------------------------------------------------------------------
 // Plattform-Admin-API (nur Plattform-Admins, nie mit Agent-Schlüssel)
@@ -75,7 +78,7 @@ export async function createAgentAccount(db: HegeDb, input: CreateAgentAccountIn
   if (!name) {
     throw new RouteError("Name ist erforderlich.", 400, "validation-error");
   }
-  if (!AGENT_ROLES.includes(input.role)) {
+  if (!AGENT_ALLOWED_ROLES.includes(input.role)) {
     throw new RouteError("Diese Rolle ist für Agent-Konten nicht zulässig.", 400, "validation-error");
   }
 

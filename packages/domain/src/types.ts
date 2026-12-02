@@ -456,7 +456,10 @@ export interface PlatformUserSummary {
 
 export interface PlatformUserListResponse {
   users: PlatformUserSummary[];
+  /** Admin-Aktionen ohne einzelne Agent-Anfragen. */
   audit: PlatformAuditEntry[];
+  /** Letzte Anfragen mit Agent-Schlüssel. */
+  agentActivity: PlatformAuditEntry[];
 }
 
 export type PlatformAuditAction =

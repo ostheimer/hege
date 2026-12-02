@@ -1,5 +1,7 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 
+import type { Role } from "@hege/domain";
+
 import { RouteError } from "../http/errors";
 
 /**
@@ -10,6 +12,12 @@ import { RouteError } from "../http/errors";
 export const AGENT_KEY_PREFIX = "hege_agent_";
 export const AGENT_KEY_DEFAULT_DAYS = 90;
 export const AGENT_KEY_MAX_DAYS = 365;
+
+/**
+ * Rollen, die ein Agent-Konto haben darf. Keine Verwaltungsrollen für Mitglieder oder Plattform,
+ * damit ein Agent weder Einladungen erzeugen noch Rechte vergeben kann.
+ */
+export const AGENT_ALLOWED_ROLES: readonly Role[] = ["ausgeher", "jaeger", "schriftfuehrer"];
 
 const KEY_PATTERN = /^hege_agent_([0-9a-f]{16})_([A-Za-z0-9_-]{43,128})$/;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -68,6 +76,7 @@ export interface AgentKeyUsability {
   userDisabledAt: string | null;
   membershipUserId: string;
   userId: string;
+  role: Role;
 }
 
 export function assertAgentKeyUsable(key: AgentKeyUsability, now: Date = new Date()) {
@@ -81,5 +90,10 @@ export function assertAgentKeyUsable(key: AgentKeyUsability, now: Date = new Dat
 
   if (key.userDisabledAt || key.membershipUserId !== key.userId) {
     throw new RouteError("Anmeldung erforderlich.", 401, "unauthenticated");
+  }
+
+  // Wurde die Rolle nachträglich über die Benutzerverwaltung erhöht, verliert der Schlüssel seine Wirkung.
+  if (!AGENT_ALLOWED_ROLES.includes(key.role)) {
+    throw new RouteError("Diese Rolle ist für Agent-Konten nicht zulässig.", 403, "forbidden");
   }
 }

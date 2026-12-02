@@ -104,6 +104,15 @@ describe("Agent-Kontext aus Bearer-Schlüssel", () => {
     expect(recordUse).not.toHaveBeenCalled();
   });
 
+  it("lehnt ab, wenn die Agent-Mitgliedschaft inzwischen Plattform-Admin ist", async () => {
+    const { generated, deps, recordUse, headers } = await setup({
+      lookup: (id, secret) => buildLookup(secret, { id, role: "platform-admin" })
+    });
+
+    await expect(resolveAgentRequestContext(generated.token, headers, deps)).rejects.toMatchObject({ status: 403 });
+    expect(recordUse).not.toHaveBeenCalled();
+  });
+
   it("lehnt Agent-Schlüssel im Demo-Modus ab", async () => {
     const { generated, deps, headers } = await setup();
 

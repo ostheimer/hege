@@ -248,6 +248,14 @@ export function BenutzerClient({ initialData, viewerUserId }: BenutzerClientProp
           {data.audit.length === 0 ? <tr><td colSpan={4}>Noch keine Admin-Aktionen protokolliert.</td></tr> : null}
         </tbody></table></div>
       </section>
+
+      <section className="section-card">
+        <header className="section-header"><div><p className="eyebrow">Audit</p><h2>Letzte Agent-Aktionen</h2></div><ShieldCheck aria-hidden="true" size={24} /></header>
+        <div className="table-shell"><table><thead><tr><th>Zeitpunkt</th><th>Anfrage</th><th>Agent-Konto</th><th>Schlüssel</th></tr></thead><tbody>
+          {(data.agentActivity ?? []).map((entry) => <tr key={entry.id}><td>{new Intl.DateTimeFormat("de-AT", { dateStyle: "short", timeStyle: "short" }).format(new Date(entry.createdAt))}</td><td>{entry.detail ?? "-"}</td><td>{entry.actorName}</td><td>{entry.agentKeyId ?? "-"}</td></tr>)}
+          {(data.agentActivity ?? []).length === 0 ? <tr><td colSpan={4}>Noch keine Agent-Aktionen protokolliert.</td></tr> : null}
+        </tbody></table></div>
+      </section>
     </div>
   );
 }

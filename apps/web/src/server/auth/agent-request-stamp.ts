@@ -67,7 +67,7 @@ export async function readAgentRequestStamp(
 }
 
 function payload(requestId: string, method: string, path: string) {
-  return JSON.stringify([requestId, method, path]);
+  return `hege-agent-stamp:v1:${JSON.stringify([requestId, method, path])}`;
 }
 
 async function sign(secret: string, value: string) {

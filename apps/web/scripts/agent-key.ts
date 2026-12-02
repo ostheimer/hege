@@ -12,7 +12,7 @@
  */
 import type { Role } from "@hege/domain";
 import { eq } from "drizzle-orm";
-import { existsSync, writeFileSync } from "node:fs";
+import { closeSync, openSync, unlinkSync, writeSync } from "node:fs";
 import { parseArgs } from "node:util";
 
 import { createDb } from "../src/server/db/client";
@@ -70,18 +70,24 @@ async function main() {
     }
     case "create-key": {
       const out = required(values.out, "--out");
-      if (existsSync(out)) {
-        throw new Error(`Die Datei ${out} existiert bereits; sie wird nicht überschrieben.`);
-      }
       const actorUserId = await resolveActor(db, values["actor-email"]);
-      const result = await issueAgentKey(db, {
-        actorUserId,
-        membershipId: required(values.membership, "--membership"),
-        label: required(values.label, "--label"),
-        expiresInDays: values.days ? Number(values.days) : undefined
-      });
-      writeFileSync(out, `HEGE_AGENT_KEY=${result.secret}\n`, { mode: 0o600, flag: "wx" });
-      console.log(JSON.stringify({ key: result.key, secretWrittenTo: out }, null, 2));
+      // Datei zuerst exklusiv anlegen: kein Schlüssel ohne Ablageort, keine überschriebene Datei.
+      const fd = openSync(out, "wx", 0o600);
+      try {
+        const result = await issueAgentKey(db, {
+          actorUserId,
+          membershipId: required(values.membership, "--membership"),
+          label: required(values.label, "--label"),
+          expiresInDays: values.days ? Number(values.days) : undefined
+        });
+        writeSync(fd, `HEGE_AGENT_KEY=${result.secret}\n`);
+        closeSync(fd);
+        console.log(JSON.stringify({ key: result.key, secretWrittenTo: out }, null, 2));
+      } catch (error) {
+        closeSync(fd);
+        unlinkSync(out);
+        throw error;
+      }
       return;
     }
     case "revoke": {

@@ -73,7 +73,8 @@ describe("Agent-Schlüssel", () => {
       expiresAt: "2026-12-31T00:00:00.000Z",
       userDisabledAt: null,
       membershipUserId: "agent-user",
-      userId: "agent-user"
+      userId: "agent-user",
+      role: "schriftfuehrer" as const
     };
 
     it("akzeptiert einen gültigen Schlüssel", () => {
@@ -95,6 +96,13 @@ describe("Agent-Schlüssel", () => {
     it("lehnt ab, wenn das Agent-Konto deaktiviert ist", () => {
       expect(() => assertAgentKeyUsable({ ...usable, userDisabledAt: "2026-12-01T00:00:00.000Z" }, now)).toThrow();
     });
+
+    it.each(["revier-admin", "platform-admin"] as const)(
+      "sperrt den Schlüssel, wenn die Rolle nachträglich auf %s erhöht wurde",
+      (role) => {
+        expect(() => assertAgentKeyUsable({ ...usable, role }, now)).toThrow(/nicht zulässig/);
+      }
+    );
 
     it("lehnt ab, wenn die Mitgliedschaft nicht zum Agent-Konto gehört", () => {
       expect(() => assertAgentKeyUsable({ ...usable, membershipUserId: "mensch" }, now)).toThrow();
