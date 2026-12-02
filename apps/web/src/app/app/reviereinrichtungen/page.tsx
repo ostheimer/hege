@@ -1,3 +1,5 @@
+import { rolesForFeature, type Role } from "@hege/domain";
+
 import { TerritoryMap } from "../../../components/territory-map";
 import { requirePageAuth } from "../../../server/auth/guards";
 import { listReviereinrichtungen } from "../../../server/modules/reviereinrichtungen/queries";
@@ -83,7 +85,10 @@ export default async function ReviereinrichtungenPage() {
           </div>
         </header>
 
-        <ReviereinrichtungenListClient entries={entries} />
+        <ReviereinrichtungenListClient
+          entries={entries}
+          canDelete={(rolesForFeature("reviereinrichtungen-manage") as readonly Role[]).includes(context.membership.role)}
+        />
       </section>
     </div>
   );

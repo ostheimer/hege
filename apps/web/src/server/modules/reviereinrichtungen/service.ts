@@ -69,7 +69,19 @@ export interface CompleteReviereinrichtungPhotoUploadCommand {
   uploadToken: string;
 }
 
+export interface DeleteReviereinrichtungCommand {
+  einrichtungId: string;
+  revierId: string;
+}
+
+export interface DeleteReviereinrichtungResult {
+  deleted: true;
+  id: string;
+  deletedPhotoObjectKeys: string[];
+}
+
 export interface ReviereinrichtungenService {
+  delete(command: DeleteReviereinrichtungCommand): Promise<DeleteReviereinrichtungResult>;
   list(revierId: string): Promise<ReviereinrichtungListItem[]>;
   create(command: CreateReviereinrichtungCommand): Promise<ReviereinrichtungListItem>;
   uploadPhoto(command: UploadReviereinrichtungPhotoCommand): Promise<PhotoAsset>;
@@ -114,6 +126,46 @@ export function createReviereinrichtungenService({
   return {
     async list(revierId) {
       return repository.listByRevier(revierId);
+    },
+
+    async delete(command) {
+      assertMutationsEnabled(useDemoStore);
+
+      const scope = await repository.findDeleteScope(command.einrichtungId, command.revierId);
+
+      if (!scope) {
+        throw new ReviereinrichtungServiceError("Reviereinrichtung wurde nicht gefunden.", 404);
+      }
+
+      if (scope.linkedReviermeldungen > 0 || scope.linkedAufgaben > 0) {
+        throw new ReviereinrichtungServiceError(
+          `Die Reviereinrichtung hat zugeordnete Notizen (${scope.linkedReviermeldungen}) oder Arbeiten (${scope.linkedAufgaben}) und wird nicht gelöscht.`,
+          409
+        );
+      }
+
+      for (const objectKey of scope.objectKeys) {
+        try {
+          await deleteObject(objectKey);
+        } catch (error) {
+          throw new ReviereinrichtungServiceError(
+            readErrorMessage(error) ?? "Foto der Reviereinrichtung konnte nicht aus dem Storage gelöscht werden.",
+            503
+          );
+        }
+      }
+
+      const deleted = await repository.deleteById(command.einrichtungId, command.revierId);
+
+      if (!deleted) {
+        throw new ReviereinrichtungServiceError("Reviereinrichtung wurde nicht gefunden.", 404);
+      }
+
+      return {
+        deleted: true,
+        id: command.einrichtungId,
+        deletedPhotoObjectKeys: scope.objectKeys
+      };
     },
 
     async create(command) {
@@ -313,6 +365,10 @@ export function createReviereinrichtungenService({
 }
 
 const defaultService = createReviereinrichtungenService();
+
+export function deleteReviereinrichtung(command: DeleteReviereinrichtungCommand) {
+  return defaultService.delete(command);
+}
 
 export function createReviereinrichtung(command: CreateReviereinrichtungCommand) {
   return defaultService.create(command);

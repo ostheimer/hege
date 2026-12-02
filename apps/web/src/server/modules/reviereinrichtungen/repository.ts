@@ -7,8 +7,10 @@ import {
   reviereinrichtungKontrollen,
   reviereinrichtungWartungen,
   reviereinrichtungen,
+  aufgaben,
   mediaAssets,
-  reviere
+  reviere,
+  reviermeldungen
 } from "../../db/schema";
 import { getStorageReadUrl, isStorageConfigured } from "../../storage/s3";
 import { normalizeDeAtVisibleText } from "../../text/de-at";
@@ -28,6 +30,15 @@ export interface ReviereinrichtungenRepository {
     revierId: string
   ): Promise<ReviereinrichtungPhotoRecord | undefined>;
   insertPhoto(entry: ReviereinrichtungPhotoInsert): Promise<ReviereinrichtungPhotoRecord>;
+  findDeleteScope(einrichtungId: string, revierId: string): Promise<ReviereinrichtungDeleteScope | undefined>;
+  deleteById(einrichtungId: string, revierId: string): Promise<boolean>;
+}
+
+export interface ReviereinrichtungDeleteScope {
+  einrichtungId: string;
+  objectKeys: string[];
+  linkedReviermeldungen: number;
+  linkedAufgaben: number;
 }
 
 export interface ReviereinrichtungUploadScope {
@@ -55,6 +66,96 @@ export function createDbReviereinrichtungenRepository(): ReviereinrichtungenRepo
 
 
   return {
+    async findDeleteScope(einrichtungId, revierId) {
+      const db = getDb();
+      const [row] = await db
+        .select({ einrichtungId: reviereinrichtungen.id })
+        .from(reviereinrichtungen)
+        .where(and(eq(reviereinrichtungen.id, einrichtungId), eq(reviereinrichtungen.revierId, revierId)))
+        .limit(1);
+
+      if (!row) {
+        return undefined;
+      }
+
+      const [photos, [meldungen], [tasks]] = await Promise.all([
+        db
+          .select({ objectKey: mediaAssets.objectKey })
+          .from(mediaAssets)
+          .where(
+            and(
+              eq(mediaAssets.revierId, revierId),
+              eq(mediaAssets.entityType, "reviereinrichtung"),
+              eq(mediaAssets.entityId, einrichtungId)
+            )
+          ),
+        db
+          .select({ count: sql<number>`count(*)::int` })
+          .from(reviermeldungen)
+          .where(
+            and(
+              eq(reviermeldungen.revierId, revierId),
+              eq(reviermeldungen.relatedType, "reviereinrichtung"),
+              eq(reviermeldungen.relatedId, einrichtungId)
+            )
+          ),
+        db
+          .select({ count: sql<number>`count(*)::int` })
+          .from(aufgaben)
+          .where(
+            and(
+              eq(aufgaben.revierId, revierId),
+              eq(aufgaben.sourceType, "reviereinrichtung"),
+              eq(aufgaben.sourceId, einrichtungId)
+            )
+          )
+      ]);
+
+      return {
+        einrichtungId: row.einrichtungId,
+        objectKeys: photos.map((photo) => photo.objectKey),
+        linkedReviermeldungen: meldungen?.count ?? 0,
+        linkedAufgaben: tasks?.count ?? 0
+      };
+    },
+
+    async deleteById(einrichtungId, revierId) {
+      return getDb().transaction(async (tx) => {
+        const [owned] = await tx
+          .select({ id: reviereinrichtungen.id })
+          .from(reviereinrichtungen)
+          .where(and(eq(reviereinrichtungen.id, einrichtungId), eq(reviereinrichtungen.revierId, revierId)))
+          .limit(1);
+
+        if (!owned) {
+          return false;
+        }
+
+        await tx
+          .delete(mediaAssets)
+          .where(
+            and(
+              eq(mediaAssets.revierId, revierId),
+              eq(mediaAssets.entityType, "reviereinrichtung"),
+              eq(mediaAssets.entityId, einrichtungId)
+            )
+          );
+        await tx
+          .delete(reviereinrichtungKontrollen)
+          .where(eq(reviereinrichtungKontrollen.einrichtungId, einrichtungId));
+        await tx
+          .delete(reviereinrichtungWartungen)
+          .where(eq(reviereinrichtungWartungen.einrichtungId, einrichtungId));
+
+        const deleted = await tx
+          .delete(reviereinrichtungen)
+          .where(and(eq(reviereinrichtungen.id, einrichtungId), eq(reviereinrichtungen.revierId, revierId)))
+          .returning({ id: reviereinrichtungen.id });
+
+        return deleted.length > 0;
+      });
+    },
+
     async listByRevier(revierId) {
       const entries = await listReviereinrichtungRows(getDb(), revierId);
 

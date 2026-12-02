@@ -1,7 +1,8 @@
 "use client";
 
 import type { EinrichtungTyp, EinrichtungZustand, ReviereinrichtungListItem } from "@hege/domain";
-import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useMemo, useState, useTransition } from "react";
 
 import { ListFilterChips } from "../../../components/list-filter-chips";
 import { ListSearchBar } from "../../../components/list-search-bar";
@@ -64,6 +65,7 @@ function compareLastControl(
 
 interface ReviereinrichtungenListClientProps {
   entries: ReviereinrichtungListItem[];
+  canDelete?: boolean;
 }
 
 /**
@@ -71,7 +73,48 @@ interface ReviereinrichtungenListClientProps {
  * `app/(tabs)/reviereinrichtungen/page.tsx` als Client-Boundary
  * verwendet, sobald die Liste interaktiv werden soll.
  */
-export function ReviereinrichtungenListClient({ entries }: ReviereinrichtungenListClientProps) {
+export function ReviereinrichtungenListClient({
+  entries,
+  canDelete = false
+}: ReviereinrichtungenListClientProps) {
+  const router = useRouter();
+  const [, startTransition] = useTransition();
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [deleteMessage, setDeleteMessage] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
+
+  async function handleDelete(entry: ReviereinrichtungListItem) {
+    const confirmed = window.confirm(
+      `Reviereinrichtung „${entry.name}" mit ${entry.photos.length} Foto(s) endgültig löschen? Das lässt sich nicht rückgängig machen.`
+    );
+    if (!confirmed) return;
+
+    setDeletingId(entry.id);
+    setDeleteMessage(null);
+
+    try {
+      const response = await fetch(`/api/v1/reviereinrichtungen/${encodeURIComponent(entry.id)}`, {
+        method: "DELETE"
+      });
+      const payload = (await response.json().catch(() => null)) as
+        | { error?: { message?: string } }
+        | null;
+
+      if (!response.ok) {
+        setDeleteMessage({
+          kind: "error",
+          text: payload?.error?.message ?? "Die Reviereinrichtung konnte nicht gelöscht werden."
+        });
+        return;
+      }
+
+      setDeleteMessage({ kind: "ok", text: `„${entry.name}" wurde gelöscht.` });
+      startTransition(() => {
+        router.refresh();
+      });
+    } finally {
+      setDeletingId(null);
+    }
+  }
   const [search, setSearch] = useState("");
   const [typFilter, setTypFilter] = useState<TypFilter>("alle");
   const [zustandFilter, setZustandFilter] = useState<ZustandFilter>("alle");
@@ -177,6 +220,11 @@ export function ReviereinrichtungenListClient({ entries }: ReviereinrichtungenLi
         ]}
       />
 
+      {deleteMessage ? (
+        <div aria-live="polite" className="form-messages">
+          <p className={deleteMessage.kind === "ok" ? "feedback feedback-success" : "feedback feedback-error"}>{deleteMessage.text}</p>
+        </div>
+      ) : null}
       {entries.length > 0 && visibleEntries.length === 0 ? (
         <StateView
           mode="empty"
@@ -251,6 +299,18 @@ export function ReviereinrichtungenListClient({ entries }: ReviereinrichtungenLi
                   <span>{entry.photos.length}</span>
                 </div>
               </div>
+              {canDelete ? (
+                <div className="section-actions">
+                  <button
+                    type="button"
+                    className="button-control button-control-danger"
+                    disabled={deletingId !== null}
+                    onClick={() => void handleDelete(entry)}
+                  >
+                    {deletingId === entry.id ? "Wird gelöscht …" : "Einrichtung löschen"}
+                  </button>
+                </div>
+              ) : null}
             </article>
           ))}
         </div>
