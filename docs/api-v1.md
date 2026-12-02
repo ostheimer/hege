@@ -99,6 +99,7 @@ Schreibrechte verwenden zentral `revier-map-manage`. Der Revierkontext kommt aus
 - `POST /api/v1/reviereinrichtungen`
 - `GET /api/v1/reviereinrichtungen/export.csv`
 - `POST /api/v1/reviereinrichtungen/:id/fotos`
+- `DELETE /api/v1/reviereinrichtungen/:id`
 - `GET /api/v1/reviereinrichtungen/:id` — **(noch nicht implementiert, Route-Handler fehlt)**
 - `POST /api/v1/reviereinrichtungen/:id/kontrollen` — **(noch nicht implementiert, Route-Handler fehlt)**
 - `GET /api/v1/weather/point?lat=:lat&lng=:lng`
@@ -106,6 +107,8 @@ Schreibrechte verwenden zentral `revier-map-manage`. Der Revierkontext kommt aus
 `POST /api/v1/reviereinrichtungen` akzeptiert Typ, Name, Zustand, Standort, optionale Ausrichtung von `0` bis kleiner `360`, Beschreibung und typabhängige Details. Jäger, Schriftführung, Revier-Admin und Plattform-Admin dürfen erfassen. Die Route antwortet mit `201` und der angelegten Reviereinrichtung.
 
 `POST /api/v1/reviereinrichtungen/:id/fotos` akzeptiert genau eine JPEG- oder PNG-Datei als `multipart/form-data` mit optionalem Feld `title`. Pro Einrichtung sind höchstens drei Dateien mit jeweils höchstens `10 MB` zulässig; Storage- oder Legacy-Schema-Probleme liefern `503` statt eines unklaren Serverfehlers.
+
+`DELETE /api/v1/reviereinrichtungen/:id` bereinigt gezielt eine Einrichtung des aktiven Reviers: zuerst die Fotos im Storage, danach in einer Transaktion Fotoeinträge, Kontrollen, Wartungen und die Einrichtung. Erlaubt nur für `reviereinrichtungen-manage` (Schriftführung, Revier-Admin, Plattform-Admin); Jäger und Ausgeher erhalten `403`. Hat die Einrichtung zugeordnete Notizen oder Arbeiten, antwortet die Route mit `409` und löscht nichts. Fehlt die Einrichtung im aktiven Revier: `404`; ist das Foto-Storage nicht erreichbar: `503`, die Datenbankeinträge bleiben erhalten. Im Web-Backoffice steht dafür unter Reviereinrichtungen der Knopf „Einrichtung löschen“ mit Sicherheitsabfrage.
 
 `GET /api/v1/weather/point` liefert für gültige Koordinaten aktuelle Temperatur, Niederschlag, Windrichtung, Windstärke und Böen aus dem GeoSphere-Austria-Nowcast sowie Dämmerung, Sonnenaufgang, Sonnenuntergang und Abenddämmerung. Wetterwerte werden fünf Minuten privat gecacht; wenn der externe Dienst nicht antwortet, bleiben die Sonnenzeiten verfügbar.
 

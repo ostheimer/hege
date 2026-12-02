@@ -2,6 +2,7 @@ import type { Reviereinrichtung, ReviereinrichtungListItem } from "@hege/domain"
 import { describe, expect, it, vi } from "vitest";
 
 import type {
+  ReviereinrichtungDeleteScope,
   ReviereinrichtungPhotoInsert,
   ReviereinrichtungPhotoRecord,
   ReviereinrichtungenRepository,
@@ -159,13 +160,96 @@ describe("reviereinrichtungen service", () => {
   });
 });
 
+describe("reviereinrichtungen service: gezielt löschen", () => {
+  const deleteScope: ReviereinrichtungDeleteScope = {
+    einrichtungId: "einrichtung-1",
+    objectKeys: ["gaenserndorf/reviereinrichtungen/einrichtung-1/photo-1.jpg"],
+    linkedReviermeldungen: 0,
+    linkedAufgaben: 0
+  };
+
+  it("löscht zuerst die Fotos im Storage und danach den Datensatz", async () => {
+    const deleteObject = vi.fn();
+    const repository = createMemoryRepository({ deleteScope });
+    const service = createReviereinrichtungenService({ deleteObject, repository, useDemoStore: false });
+
+    await expect(
+      service.delete({ einrichtungId: "einrichtung-1", revierId: "revier-1" })
+    ).resolves.toEqual({
+      deleted: true,
+      id: "einrichtung-1",
+      deletedPhotoObjectKeys: ["gaenserndorf/reviereinrichtungen/einrichtung-1/photo-1.jpg"]
+    });
+    expect(deleteObject).toHaveBeenCalledWith("gaenserndorf/reviereinrichtungen/einrichtung-1/photo-1.jpg");
+    expect(repository.deletedIds).toEqual(["einrichtung-1"]);
+  });
+
+  it("behält den Datensatz, wenn das Foto nicht gelöscht werden kann", async () => {
+    const repository = createMemoryRepository({ deleteScope });
+    const service = createReviereinrichtungenService({
+      deleteObject: vi.fn(async () => {
+        throw new Error("R2 nicht erreichbar");
+      }),
+      repository,
+      useDemoStore: false
+    });
+
+    await expect(
+      service.delete({ einrichtungId: "einrichtung-1", revierId: "revier-1" })
+    ).rejects.toMatchObject({ status: 503 });
+    expect(repository.deletedIds).toEqual([]);
+  });
+
+  it("verweigert das Löschen bei zugeordneten Notizen oder Arbeiten", async () => {
+    const deleteObject = vi.fn();
+    const repository = createMemoryRepository({
+      deleteScope: { ...deleteScope, linkedReviermeldungen: 1, linkedAufgaben: 2 }
+    });
+    const service = createReviereinrichtungenService({ deleteObject, repository, useDemoStore: false });
+
+    await expect(
+      service.delete({ einrichtungId: "einrichtung-1", revierId: "revier-1" })
+    ).rejects.toMatchObject({ status: 409 });
+    expect(deleteObject).not.toHaveBeenCalled();
+    expect(repository.deletedIds).toEqual([]);
+  });
+
+  it("meldet eine Einrichtung außerhalb des aktiven Reviers als nicht gefunden", async () => {
+    const service = createReviereinrichtungenService({
+      repository: createMemoryRepository(),
+      useDemoStore: false
+    });
+
+    await expect(
+      service.delete({ einrichtungId: "einrichtung-404", revierId: "revier-1" })
+    ).rejects.toMatchObject({ message: "Reviereinrichtung wurde nicht gefunden.", status: 404 });
+  });
+
+  it("verweigert das Löschen ohne Datenbank", async () => {
+    const service = createReviereinrichtungenService({
+      repository: createMemoryRepository({ deleteScope }),
+      useDemoStore: true
+    });
+
+    await expect(
+      service.delete({ einrichtungId: "einrichtung-1", revierId: "revier-1" })
+    ).rejects.toMatchObject({ status: 503 });
+  });
+});
+
 function createMemoryRepository({
+  deleteScope,
   existingPhotos = 0,
   scope
 }: {
+  deleteScope?: ReviereinrichtungDeleteScope;
   existingPhotos?: number;
   scope?: ReviereinrichtungUploadScope;
-} = {}): ReviereinrichtungenRepository & { insertedPhotos: ReviereinrichtungPhotoRecord[] } {
+} = {}): ReviereinrichtungenRepository & {
+  deletedIds: string[];
+  insertedPhotos: ReviereinrichtungPhotoRecord[];
+} {
+  const deletedIds: string[] = [];
   const store: Reviereinrichtung[] = [];
   const insertedPhotos: ReviereinrichtungPhotoRecord[] = Array.from({ length: existingPhotos }, (_, index) => ({
     id: `photo-${index}`,
@@ -181,7 +265,15 @@ function createMemoryRepository({
   }));
 
   return {
+    deletedIds,
     insertedPhotos,
+    async findDeleteScope(einrichtungId, revierId) {
+      return deleteScope?.einrichtungId === einrichtungId && revierId === "revier-1" ? deleteScope : undefined;
+    },
+    async deleteById(einrichtungId) {
+      deletedIds.push(einrichtungId);
+      return true;
+    },
     async listByRevier() { return []; },
     async insert(entry) {
       store.push(entry);
