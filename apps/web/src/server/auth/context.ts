@@ -2,6 +2,8 @@ import type { AuthContextResponse } from "@hege/domain";
 import { cookies, headers } from "next/headers";
 
 import { RouteError } from "../http/errors";
+import { resolveAgentRequestContext } from "./agent-context";
+import { isAgentKeyToken } from "./agent-keys";
 import { resolveAuthContext, validateSessionContext } from "./service";
 import {
   ACCESS_TOKEN_COOKIE,
@@ -16,7 +18,8 @@ export interface RequestContext extends SessionTokenContext {}
 export async function getRequestContext(): Promise<RequestContext> {
   const context = await getSignedRequestContext();
 
-  return validateSessionContext(context);
+  // Agent-Kontexte sind bei der Schlüsselprüfung bereits gegen Konto und Mitgliedschaft validiert.
+  return context.agent ? context : validateSessionContext(context);
 }
 
 export async function getSignedRequestContext(): Promise<RequestContext> {
@@ -26,17 +29,25 @@ export async function getSignedRequestContext(): Promise<RequestContext> {
     throw new RouteError("Anmeldung erforderlich.", 401, "unauthenticated");
   }
 
-  return verifyAccessToken(token);
+  return resolveTokenContext(token);
 }
 
 export async function getOptionalRequestContext(): Promise<RequestContext | null> {
   try {
     const token = await readAccessToken();
 
-    return token ? verifyAccessToken(token) : null;
+    return token ? await resolveTokenContext(token) : null;
   } catch {
     return null;
   }
+}
+
+async function resolveTokenContext(token: string): Promise<RequestContext> {
+  if (isAgentKeyToken(token)) {
+    return resolveAgentRequestContext(token, await headers());
+  }
+
+  return verifyAccessToken(token);
 }
 
 export async function getCurrentAuthContext(): Promise<AuthContextResponse> {

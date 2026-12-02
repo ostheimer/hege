@@ -48,6 +48,14 @@ Zielpfad fuer Production ist `https://hege.app/api/v1`.
 
 Alle drei Routen sind ausschließlich für `platform-admin` verfügbar und während einer laufenden Impersonation gesperrt. Sie liefern beziehungsweise pflegen Kontostammdaten, Kontostatus, Jagdzeichen und Mitgliedsrollen über alle Reviere hinweg. Deaktivierungen und Rollenänderungen entwerten bestehende Sitzungsrechte bei der nächsten Serveranfrage; das eigene aktive Plattform-Admin-Konto kann weder deaktiviert noch herabgestuft werden.
 
+### Agent-Schlüssel
+
+- `GET /api/v1/platform/agent-keys`
+- `POST /api/v1/platform/agent-keys`
+- `DELETE /api/v1/platform/agent-keys/:keyId`
+
+Agenten authentifizieren sich mit `Authorization: Bearer hege_agent_...` statt mit Sitzungs-Tokens. Verwaltung nur für `platform-admin`, nie mit Agent-Schlüssel. Jede Agent-Anfrage wird in `platform_audit_log` als `agent-request` protokolliert. Details: [Agent-Zugang](./agent-zugang.md).
+
 ## Ressourcen
 
 ### Dashboard

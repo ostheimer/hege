@@ -183,6 +183,7 @@ Wichtige Testwege:
 - [Backend v1 für Schriftführer](./docs/backend-schriftfuehrer-v1.md)
 - [Mobile App v1 für Jäger](./docs/mobile-jaeger-v1.md)
 - [API v1](./docs/api-v1.md)
+- [Agent-Zugang mit Agent-Schlüssel](./docs/agent-zugang.md)
 - [Roadmap und Sprints](./docs/roadmap-v1.md)
 - [iOS-Smoke-Runbook](./docs/mobile-smoke-ios.md)
 - [Android-Smoke-Runbook](./docs/mobile-smoke-android.md)

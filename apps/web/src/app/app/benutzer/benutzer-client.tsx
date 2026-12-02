@@ -243,9 +243,17 @@ export function BenutzerClient({ initialData, viewerUserId }: BenutzerClientProp
 
       <section className="section-card">
         <header className="section-header"><div><p className="eyebrow">Audit</p><h2>Letzte Admin-Aktionen</h2></div><ShieldCheck aria-hidden="true" size={24} /></header>
-        <div className="table-shell"><table><thead><tr><th>Zeitpunkt</th><th>Aktion</th><th>Admin</th><th>Ziel</th></tr></thead><tbody>
-          {data.audit.map((entry) => <tr key={entry.id}><td>{new Intl.DateTimeFormat("de-AT", { dateStyle: "short", timeStyle: "short" }).format(new Date(entry.createdAt))}</td><td>{formatAuditAction(entry.action)}</td><td>{entry.actorName}</td><td>{entry.targetName ?? "-"}</td></tr>)}
+        <div className="table-shell"><table><thead><tr><th>Zeitpunkt</th><th>Aktion</th><th>Ausgeführt von</th><th>Ziel</th></tr></thead><tbody>
+          {data.audit.map((entry) => <tr key={entry.id}><td>{new Intl.DateTimeFormat("de-AT", { dateStyle: "short", timeStyle: "short" }).format(new Date(entry.createdAt))}</td><td>{formatAuditAction(entry.action)}{entry.detail ? <><br /><small>{entry.detail}</small></> : null}</td><td>{entry.actorName}</td><td>{entry.targetName ?? "-"}</td></tr>)}
           {data.audit.length === 0 ? <tr><td colSpan={4}>Noch keine Admin-Aktionen protokolliert.</td></tr> : null}
+        </tbody></table></div>
+      </section>
+
+      <section className="section-card">
+        <header className="section-header"><div><p className="eyebrow">Audit</p><h2>Letzte Agent-Aktionen</h2></div><ShieldCheck aria-hidden="true" size={24} /></header>
+        <div className="table-shell"><table><thead><tr><th>Zeitpunkt</th><th>Anfrage</th><th>Agent-Konto</th><th>Schlüssel</th></tr></thead><tbody>
+          {(data.agentActivity ?? []).map((entry) => <tr key={entry.id}><td>{new Intl.DateTimeFormat("de-AT", { dateStyle: "short", timeStyle: "short" }).format(new Date(entry.createdAt))}</td><td>{entry.detail ?? "-"}</td><td>{entry.actorName}</td><td>{entry.agentKeyId ?? "-"}</td></tr>)}
+          {(data.agentActivity ?? []).length === 0 ? <tr><td colSpan={4}>Noch keine Agent-Aktionen protokolliert.</td></tr> : null}
         </tbody></table></div>
       </section>
     </div>
@@ -259,7 +267,11 @@ function formatAuditAction(action: PlatformAuditAction) {
     "user-updated": "Benutzer geändert",
     "user-disabled": "Benutzer deaktiviert",
     "user-enabled": "Benutzer aktiviert",
-    "membership-updated": "Mitgliedschaft geändert"
+    "membership-updated": "Mitgliedschaft geändert",
+    "agent-account-created": "Agent-Konto angelegt",
+    "agent-key-created": "Agent-Schlüssel angelegt",
+    "agent-key-revoked": "Agent-Schlüssel widerrufen",
+    "agent-request": "Agent-Aktion"
   };
   return labels[action];
 }

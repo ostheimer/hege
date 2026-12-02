@@ -11,7 +11,7 @@ import {
   type UpdatePlatformUserPayload
 } from "@hege/domain";
 import { demoData } from "@hege/domain";
-import { desc, eq } from "drizzle-orm";
+import { desc, eq, ne } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 
 import type { RequestContext } from "../../auth/context";
@@ -42,16 +42,28 @@ export async function listPlatformUsers(context: RequestContext): Promise<Platfo
   if (getServerEnv().useDemoStore) {
     return {
       users: mapDemoUsers(),
-      audit: []
+      audit: [],
+      agentActivity: []
     };
   }
 
   const db = getDb();
-  const [userRows, membershipRows, revierRows, auditRows] = await Promise.all([
+  const [userRows, membershipRows, revierRows, auditRows, agentRows] = await Promise.all([
     db.select().from(users),
     db.select().from(memberships),
     db.select().from(reviere),
-    db.select().from(platformAuditLog).orderBy(desc(platformAuditLog.createdAt)).limit(AUDIT_LIMIT)
+    db
+      .select()
+      .from(platformAuditLog)
+      .where(ne(platformAuditLog.action, "agent-request"))
+      .orderBy(desc(platformAuditLog.createdAt))
+      .limit(AUDIT_LIMIT),
+    db
+      .select()
+      .from(platformAuditLog)
+      .where(eq(platformAuditLog.action, "agent-request"))
+      .orderBy(desc(platformAuditLog.createdAt))
+      .limit(AUDIT_LIMIT)
   ]);
   const usersById = new Map(userRows.map((entry) => [entry.id, entry]));
   const reviereById = new Map(revierRows.map((entry) => [entry.id, entry]));
@@ -66,7 +78,8 @@ export async function listPlatformUsers(context: RequestContext): Promise<Platfo
         )
       )
       .sort((left, right) => left.user.name.localeCompare(right.user.name, "de-AT")),
-    audit: auditRows.map((entry) => toPlatformAuditEntry(entry, usersById))
+    audit: auditRows.map((entry) => toPlatformAuditEntry(entry, usersById)),
+    agentActivity: agentRows.map((entry) => toPlatformAuditEntry(entry, usersById))
   };
 }
 
@@ -238,7 +251,10 @@ export async function stopPlatformImpersonation(context: RequestContext): Promis
   return session;
 }
 
-function assertPlatformAdminContext(context: RequestContext) {
+export function assertPlatformAdminContext(context: RequestContext) {
+  if (context.agent) {
+    throw new RouteError("Plattform-Verwaltung ist mit Agent-Schlüsseln gesperrt.", 403, "forbidden");
+  }
   assertRole(context.role, PLATFORM_ADMIN_ROLES);
   if (context.impersonator) {
     throw new RouteError(
@@ -360,6 +376,8 @@ function toPlatformAuditEntry(
     targetName: entry.targetUserId ? usersById.get(entry.targetUserId)?.name ?? "Unbekannt" : undefined,
     targetMembershipId: entry.targetMembershipId ?? undefined,
     impersonationSessionId: entry.impersonationSessionId ?? undefined,
+    agentKeyId: entry.agentKeyId ?? undefined,
+    detail: entry.detail ?? undefined,
     createdAt: toIsoTimestamp(entry.createdAt)
   };
 }

@@ -456,7 +456,10 @@ export interface PlatformUserSummary {
 
 export interface PlatformUserListResponse {
   users: PlatformUserSummary[];
+  /** Admin-Aktionen ohne einzelne Agent-Anfragen. */
   audit: PlatformAuditEntry[];
+  /** Letzte Anfragen mit Agent-Schlüssel. */
+  agentActivity: PlatformAuditEntry[];
 }
 
 export type PlatformAuditAction =
@@ -465,7 +468,11 @@ export type PlatformAuditAction =
   | "user-updated"
   | "user-disabled"
   | "user-enabled"
-  | "membership-updated";
+  | "membership-updated"
+  | "agent-account-created"
+  | "agent-key-created"
+  | "agent-key-revoked"
+  | "agent-request";
 
 export interface PlatformAuditEntry {
   id: string;
@@ -476,7 +483,43 @@ export interface PlatformAuditEntry {
   targetName?: string;
   targetMembershipId?: string;
   impersonationSessionId?: string;
+  /** Agent-Schlüssel, mit dem die Aktion ausgeführt wurde (nur bei Agent-Aktionen). */
+  agentKeyId?: string;
+  /** Kurzbeschreibung, z. B. Methode und Pfad einer Agent-Anfrage. */
+  detail?: string;
   createdAt: string;
+}
+
+export interface AgentKeySummary {
+  id: string;
+  label: string;
+  userId: string;
+  userName: string;
+  membershipId: string;
+  revierId: string;
+  role: Role;
+  createdAt: string;
+  createdByUserId: string;
+  expiresAt: string;
+  revokedAt?: string;
+  lastUsedAt?: string;
+}
+
+export interface AgentKeyListResponse {
+  keys: AgentKeySummary[];
+}
+
+export interface CreateAgentKeyPayload {
+  membershipId: string;
+  label: string;
+  /** Gültigkeit in Tagen (1 bis 365, Standard 90). */
+  expiresInDays?: number;
+}
+
+export interface CreateAgentKeyResponse {
+  key: AgentKeySummary;
+  /** Geheimnis, wird genau einmal ausgeliefert und nirgends im Klartext gespeichert. */
+  secret: string;
 }
 
 export interface AuthTokens {
