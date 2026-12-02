@@ -1,0 +1,66 @@
+# Agent-Zugang (Agent-Schlüssel)
+
+Agenten (Claude- und Codex-Chats) arbeiten auf hege.app mit einem eigenen Agent-Konto und
+einem widerrufbaren Agent-Schlüssel, nicht mit der Sitzung oder PIN eines Menschen.
+Entscheidung vom 02.12.2026, Issue #236.
+
+## So nutzt ein Agent den Schlüssel
+
+Der Schlüssel liegt nur lokal auf Andreas' Rechner in `~/.config/hege/agent.env`
+(Rechte 600, nie im Repo, nie in Chats oder Issues):
+
+```bash
+source ~/.config/hege/agent.env
+curl -s -H "Authorization: Bearer $HEGE_AGENT_KEY" https://hege.app/api/v1/reviereinrichtungen
+```
+
+- Der Schlüssel gilt nur für die API unter `/api/...`. Webseiten, Token-Refresh,
+  Impersonation und die Plattform-Verwaltung lehnen ihn ab.
+- Rechte ergeben sich aus der Rolle der Agent-Mitgliedschaft (`packages/domain/src/permissions.ts`).
+  Das erste Agent-Konto hat die Rolle `schriftfuehrer` in der Jagdgesellschaft Gänserndorf.
+- Den Schlüssel nie ausgeben, loggen oder in Dateien im Repo schreiben.
+
+## Sicherheit
+
+- Format `hege_agent_<Kennung>_<Geheimnis>`. In der Datenbank (`agent_api_keys`) steht nur der
+  SHA-256-Hash des Geheimnisses. Das Geheimnis wird beim Anlegen genau einmal ausgeliefert.
+- Jeder Schlüssel hat ein Ablaufdatum (1 bis 365 Tage, Standard 90).
+- Ein Widerruf wirkt ab der nächsten Anfrage.
+- Jede Anfrage mit Agent-Schlüssel erzeugt im Plattform-Protokoll (`platform_audit_log`) einen
+  Eintrag „Agent-Aktion“ mit Agent-Konto, Schlüssel-Kennung, Methode und Pfad (ohne Query).
+  Kann der Eintrag nicht geschrieben werden, wird die Anfrage abgelehnt. Das Protokoll ist für
+  Plattform-Admins unter `/app/benutzer` sichtbar.
+- Methode und Pfad stempelt die Middleware (`apps/web/src/middleware.ts`) mit einer HMAC-Signatur
+  über `AUTH_TOKEN_SECRET`; Anfragen ohne gültigen Stempel werden abgelehnt.
+- Agent-Konten haben eine unbekannte Zufalls-PIN und melden sich nie mit E-Mail und PIN an.
+  Sie sind in `agent_accounts` markiert; nur für diese Konten lassen sich Schlüssel anlegen.
+
+## Verwaltung
+
+Plattform-Admins (nie mit Agent-Schlüssel):
+
+| Aufruf | Zweck |
+| --- | --- |
+| `GET /api/v1/platform/agent-keys` | Schlüssel auflisten (ohne Geheimnis) |
+| `POST /api/v1/platform/agent-keys` mit `{ membershipId, label, expiresInDays? }` | Schlüssel anlegen, Antwort enthält einmalig `secret` |
+| `DELETE /api/v1/platform/agent-keys/<id>` | Schlüssel widerrufen |
+
+Verwaltungsskript (Agent-Konto anlegen, Notfall-Widerruf), arbeitet gegen
+`DATABASE_URL_UNPOOLED`; jede nicht-lokale Datenbank verlangt `--target <Hostname>`:
+
+```bash
+pnpm --filter @hege/web agent-key list
+pnpm --filter @hege/web agent-key create-account --actor-email <E-Mail> --name "Agent (Claude/Codex)" --revier <Revier-ID> --role schriftfuehrer
+pnpm --filter @hege/web agent-key create-key --actor-email <E-Mail> --membership <Mitgliedschaft> --label "Claude/Codex" --days 90 --out ~/.config/hege/agent.env
+pnpm --filter @hege/web agent-key revoke --actor-email <E-Mail> --key <Kennung>
+```
+
+`create-key` schreibt das Geheimnis nur in die Datei `--out` (überschreibt keine vorhandene Datei)
+und gibt es nie aus. Die Doku zu angelegten Konten und Schlüsseln (ohne Geheimnis) liegt in Google
+Drive.
+
+## Schlüssel tauschen
+
+1. Neuen Schlüssel mit `create-key` in eine neue Datei schreiben und prüfen.
+2. Datei nach `~/.config/hege/agent.env` verschieben.
+3. Alten Schlüssel mit `revoke` widerrufen.

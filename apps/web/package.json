@@ -5,6 +5,7 @@
   "scripts": {
     "prebuild": "node ./scripts/generate-tokens-css.mjs",
     "predev": "node ./scripts/generate-tokens-css.mjs",
+    "agent-key": "tsx ./scripts/agent-key.ts",
     "build": "next build",
     "cleanup:e2e": "tsx ./scripts/cleanup-e2e-data.mjs",
     "db:check": "tsx src/server/db/check.ts",

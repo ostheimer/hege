@@ -238,7 +238,10 @@ export async function stopPlatformImpersonation(context: RequestContext): Promis
   return session;
 }
 
-function assertPlatformAdminContext(context: RequestContext) {
+export function assertPlatformAdminContext(context: RequestContext) {
+  if (context.agent) {
+    throw new RouteError("Plattform-Verwaltung ist mit Agent-Schlüsseln gesperrt.", 403, "forbidden");
+  }
   assertRole(context.role, PLATFORM_ADMIN_ROLES);
   if (context.impersonator) {
     throw new RouteError(
@@ -360,6 +363,8 @@ function toPlatformAuditEntry(
     targetName: entry.targetUserId ? usersById.get(entry.targetUserId)?.name ?? "Unbekannt" : undefined,
     targetMembershipId: entry.targetMembershipId ?? undefined,
     impersonationSessionId: entry.impersonationSessionId ?? undefined,
+    agentKeyId: entry.agentKeyId ?? undefined,
+    detail: entry.detail ?? undefined,
     createdAt: toIsoTimestamp(entry.createdAt)
   };
 }

@@ -16,6 +16,13 @@ export interface SessionTokenContext {
   revierId: string;
   role: Role;
   impersonator?: ImpersonatorTokenContext;
+  /** Nur bei Anfragen mit Agent-Schlüssel gesetzt, nie aus signierten Sitzungs-Tokens. */
+  agent?: AgentContext;
+}
+
+export interface AgentContext {
+  keyId: string;
+  label: string;
 }
 
 export interface ImpersonatorTokenContext {

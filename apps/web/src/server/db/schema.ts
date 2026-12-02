@@ -57,14 +57,53 @@ export const platformAuditLog = pgTable(
     targetUserId: text("target_user_id").references(() => users.id),
     targetMembershipId: text("target_membership_id"),
     impersonationSessionId: text("impersonation_session_id"),
+    agentKeyId: text("agent_key_id"),
+    detail: text("detail"),
     createdAt: timestamp("created_at", { withTimezone: true, mode: "string" }).notNull()
   },
   (table) => [
     index("platform_audit_actor_idx").on(table.actorUserId),
     index("platform_audit_target_idx").on(table.targetUserId),
     index("platform_audit_created_at_idx").on(table.createdAt),
-    index("platform_audit_impersonation_idx").on(table.impersonationSessionId)
+    index("platform_audit_impersonation_idx").on(table.impersonationSessionId),
+    index("platform_audit_agent_key_idx").on(table.agentKeyId)
   ]
+);
+
+/** Markiert technische Konten, die ausschließlich über Agent-Schlüssel arbeiten. */
+export const agentAccounts = pgTable("agent_accounts", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => users.id),
+  createdByUserId: text("created_by_user_id")
+    .notNull()
+    .references(() => users.id),
+  createdAt: timestamp("created_at", { withTimezone: true, mode: "string" }).notNull()
+});
+
+/** Widerrufbare Agent-Schlüssel; gespeichert wird nur der SHA-256-Hash des Geheimnisses. */
+export const agentApiKeys = pgTable(
+  "agent_api_keys",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => agentAccounts.userId),
+    membershipId: text("membership_id")
+      .notNull()
+      .references(() => memberships.id),
+    label: text("label").notNull(),
+    secretHash: text("secret_hash").notNull(),
+    createdByUserId: text("created_by_user_id")
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "string" }).notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true, mode: "string" }).notNull(),
+    revokedAt: timestamp("revoked_at", { withTimezone: true, mode: "string" }),
+    revokedByUserId: text("revoked_by_user_id").references(() => users.id),
+    lastUsedAt: timestamp("last_used_at", { withTimezone: true, mode: "string" })
+  },
+  (table) => [index("agent_api_keys_user_idx").on(table.userId)]
 );
 
 export const reviere = pgTable(
@@ -551,6 +590,7 @@ export const dokumente = pgTable(
 
 export type UserRecord = typeof users.$inferSelect;
 export type PlatformAuditLogRecord = typeof platformAuditLog.$inferSelect;
+export type AgentApiKeyRecord = typeof agentApiKeys.$inferSelect;
 export type RevierRecord = typeof reviere.$inferSelect;
 export type MembershipRecord = typeof memberships.$inferSelect;
 export type ContactListRecord = typeof contactLists.$inferSelect;
