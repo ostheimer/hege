@@ -1,6 +1,6 @@
 # Abschlussprotokoll Reviereinrichtungen auf dem iPhone (#208)
 
-Stand: 01.12.2026. Fasst die Hardware-Abnahme aus #208, die Speicherabnahme aus PR #225 und die Auslieferung zusammen.
+Stand: 02.12.2026. Fasst die Hardware-Abnahme aus #208, die Speicherabnahme aus PR #225 und die Auslieferung zusammen.
 
 ## Hardware-Abnahme am 28.09.2026
 
@@ -23,9 +23,14 @@ Der App-Speicher des iPhones bestätigt die geladenen OTA-Pakete vom 28.09.2026 
 ## Auslieferung auf das iPhone
 
 - 01.12.2026: OTA-Update auf Kanal `preview` veröffentlicht (Gruppe `2e42c2f3-d3f3-47c4-93dd-75cf65b260a6`, Runtime 1.0.1, Commit `f4a82a6`). Der Kanal `preview` ist der Kanal des installierten Builds; für `production` existiert kein iOS-Build.
-- Der automatische App-Start über `devicectl` wurde abgelehnt, weil das iPhone gesperrt war. Die Übernahme des Updates ist erst bestätigt, wenn die App entsperrt geöffnet wurde und unter „Über hege“ den Stand `1.0 · f4a82a6 · 01.12.2026` zeigt (Update wird beim ersten Öffnen geladen und beim nächsten Start aktiv).
+- Der automatische App-Start über `devicectl` wurde abgelehnt, weil das iPhone gesperrt war.
+- 02.12.2026: Andreas hat auf seinem iPhone bestätigt, dass unter „Mehr → Über hege“ der Stand `1.0 · f4a82a6 · 01.12.2026` angezeigt wird. Das OTA-Update ist damit auf dem Gerät aktiv.
 
 ## Testdaten
 
 - Lokale Testeinrichtungen aus Simulator und Playwright sind bereinigt bzw. lagen in verworfenen Datenbanken.
-- Der Production-Testdatensatz der Hardware-Abnahme vom 28.09.2026 samt Foto ist noch nicht entfernt. Die API bietet keinen Löschweg für Einrichtungen; für die gezielte Löschung sind lesender und schreibender Zugriff auf die Production-Datenbank (Neon) und den Foto-Speicher (R2) nötig. Stand und weiteres Vorgehen stehen in #208.
+- 02.12.2026: Der Production-Testdatensatz der Hardware-Abnahme (`einrichtung-0f0fd3b3-8a6d-4145-8190-7d7864863c3a`, „Hardwaretest 28.9.2026“) ist samt Foto entfernt. Dafür wurde zuerst die geschützte Lösch-Funktion `DELETE /api/v1/reviereinrichtungen/<id>` gebaut (#235). Der Datensatz wurde vorher vollständig in #208 gesichert und dann mit dem Agent-Schlüssel (#236) gelöscht.
+- Geprüft auf Production:
+  - Ein zweiter Löschversuch antwortet mit 404.
+  - Die übrigen drei Einrichtungen sind unverändert.
+  - Das Foto im Speicher ist nicht mehr abrufbar.
