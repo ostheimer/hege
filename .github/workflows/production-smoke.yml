@@ -1,0 +1,40 @@
+name: Production Smoke
+
+# Laeuft, nachdem Vercel ein Deployment auf die Produktionsdomain umgeschaltet hat
+# (repository_dispatch "vercel.deployment.promoted"), und prueft hege.app selbst.
+# Die Freigabe-Pruefung vor dem Umschalten macht release-check.yml.
+
+on:
+  repository_dispatch:
+    types:
+      - vercel.deployment.promoted
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-smoke-${{ github.event.client_payload.id || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  production-smoke:
+    name: Production Smoke (hege.app)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      github.event.client_payload.environment == 'production'
+    steps:
+      - name: Checkout promoted commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.client_payload.git.sha || github.sha }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Run release smoke against production domain
+        run: node ./apps/web/scripts/smoke-release.mjs "https://hege.app"
