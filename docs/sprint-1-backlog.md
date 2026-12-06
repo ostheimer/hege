@@ -13,7 +13,7 @@ Sprint 1 setzt Sprint 0 als abgeschlossen voraus.
 - Browserabdeckung fuer Dashboard, Reviereinrichtungen, Protokoll-Liste, Protokoll-Detail, Dokument-Download sowie Public-Web-/Onboarding-Contracts liegt in `apps/web/e2e`.
 - `smoke:preview` prueft Public Web, Auth-Login, `GET /api/v1/me`, Dashboard, Reviereinrichtungen, Protokolle, Sitzungen und den Dokument-Download gegen den Preview-Deploy.
 - `.github/workflows/preview-smoke.yml` startet denselben Smoke bei erfolgreichen Preview-Deployments sowie manuell per `workflow_dispatch`.
-- `smoke:release` prueft denselben Read-Contract gegen produktive Deployments; `.github/workflows/release-check.yml` startet ihn bei erfolgreichen Production-Deployments sowie manuell per `workflow_dispatch`.
+- `smoke:release` prueft denselben Read-Contract gegen produktive Deployments; `.github/workflows/release-check.yml` startet ihn vor dem Umschalten von Production (`vercel.deployment.ready`) sowie manuell per `workflow_dispatch`.
 - Offener Sprint-1-Rest liegt vor allem in manueller Abnahme, Dokumentation und den letzten Regressionen rund um Protokolle, Downloads und Setup-Abschluss.
 
 ## Bereits umgesetzt

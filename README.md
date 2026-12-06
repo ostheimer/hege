@@ -164,7 +164,7 @@ Wichtige Testwege:
 - `pnpm mobile:e2e:ios:reviereinrichtungen` prüft GPS-Erfassung, Speichern, Karten-Pin, Bestandsuche und Wetterdetails; `pnpm mobile:e2e:ios:reviereinrichtungen:queue` injiziert eine sichere Reviereinrichtungs-Fixture und entfernt sie nach dem Lauf wieder.
 - `HEGE_IOS_DEVICE_ID=<uuid> pnpm mobile:smoke:ios:session` startet eine gespeicherte Sitzung auf einem gekoppelten, entsperrten Test-iPhone ohne manuelle App-Face-ID-Interaktion und stellt die ursprüngliche Sperre danach wieder her.
 - `.github/workflows/preview-smoke.yml` startet denselben Smoke automatisch bei erfolgreichen Preview-Deployment-Statusmeldungen und erlaubt einen manuellen Start per `workflow_dispatch`.
-- `.github/workflows/release-check.yml` startet den produktionsfaehigen Release-Check automatisch bei erfolgreichen Production-Deployment-Statusmeldungen und erlaubt ebenfalls einen manuellen Start per `workflow_dispatch`.
+- `.github/workflows/release-check.yml` startet den Release-Check automatisch, sobald Vercel ein Production-Deployment fertig gebaut hat (`repository_dispatch` `vercel.deployment.ready`), prüft es vor dem Umschalten über seine Deployment-URL und meldet das Ergebnis als Commit-Status `Vercel - hege: release-check`, den Vercel als Deployment Check verlangt. `.github/workflows/production-smoke.yml` prüft `https://hege.app` nach dem Umschalten. Beide lassen sich per `workflow_dispatch` manuell starten.
 - Die E2E-Suite deckt aktuell Public Web, Auth, Sitzungen, Dashboard, Reviereinrichtungen, Protokolle, `/ansitze` und `/fallwild` inkl. Desktop- und Mobile-Layout ab.
 
 ## Nächste Ausbauschritte

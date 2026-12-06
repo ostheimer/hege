@@ -25,10 +25,25 @@ variablen und Befehle stehen in `README.md`, Architektur und Fachdokumente in `d
 ## Umgebungen und Deploy
 
 - Production: `https://hege.app` (Vercel, API unter `https://hege.app/api/v1`), DNS bei
-  Cloudflare. Im Repo gibt es keine `vercel.json`; Deployments entstehen über Vercel. Die
-  Workflows `preview-smoke.yml` (Preview) und `release-check.yml` (Production) laufen bei
-  erfolgreichen `deployment_status`-Meldungen und lassen sich per `workflow_dispatch`
-  starten (Smoke: `pnpm --filter @hege/web smoke:preview <url>` bzw. `smoke:release <url>`).
+  Cloudflare. Im Repo gibt es keine `vercel.json`; Deployments entstehen über Vercel.
+- Ablauf eines Merges auf `main` (ohne manuellen Eingriff, #232):
+  1. Vercel baut das Production-Deployment und sendet `repository_dispatch`
+     `vercel.deployment.ready`, bevor `hege.app` umgeschaltet wird.
+  2. `release-check.yml` prüft genau dieses Deployment über seine Deployment-URL
+     (`smoke:release`) und setzt am deployten Commit den Status
+     `Vercel - hege: release-check`.
+  3. Vercel verlangt diesen Status unter „Deployment Checks“ (Production) und schaltet
+     `hege.app` erst bei `success` um. Schlägt der Check fehl, bleibt die alte Version live.
+  4. Nach dem Umschalten (`vercel.deployment.promoted`) prüft `production-smoke.yml`
+     `https://hege.app` selbst.
+  Einen Check nicht mehr über `deployment_status` an die Freigabe binden: Dieses Ereignis
+  sendet Vercel erst nach bestandenen Deployment Checks. Ein Workflow mit
+  `repository_dispatch` startet nur, wenn er auf `main` liegt. Manueller Lauf:
+  `workflow_dispatch` (setzt keinen Commit-Status). Bleibt ein Deployment auf „Waiting for
+  checks“, den zugehörigen Lauf von `release-check.yml` erneut starten („Re-run“), nicht
+  den Check in Vercel entfernen. `preview-smoke.yml` läuft weiter bei
+  `deployment_status` für Previews (Smoke: `pnpm --filter @hege/web smoke:preview <url>`
+  bzw. `smoke:release <url>`).
 - Datenbank: genau ein dauerhafter Neon-Branch `main` für Vercel Production (Integration über
   den Vercel Marketplace, verwaltet `DATABASE_URL` und `DATABASE_URL_UNPOOLED` für
   Migrationen). `Vercel Preview` hat keine dauerhafte Cloud-Datenbank und keinen Zugriff auf
