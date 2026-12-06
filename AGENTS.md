@@ -39,7 +39,9 @@ variablen und Befehle stehen in `README.md`, Architektur und Fachdokumente in `d
   Einen Check nicht mehr über `deployment_status` an die Freigabe binden: Dieses Ereignis
   sendet Vercel erst nach bestandenen Deployment Checks. Ein Workflow mit
   `repository_dispatch` startet nur, wenn er auf `main` liegt. Manueller Lauf:
-  `workflow_dispatch` (setzt keinen Commit-Status). `preview-smoke.yml` läuft weiter bei
+  `workflow_dispatch` (setzt keinen Commit-Status). Bleibt ein Deployment auf „Waiting for
+  checks“, den zugehörigen Lauf von `release-check.yml` erneut starten („Re-run“), nicht
+  den Check in Vercel entfernen. `preview-smoke.yml` läuft weiter bei
   `deployment_status` für Previews (Smoke: `pnpm --filter @hege/web smoke:preview <url>`
   bzw. `smoke:release <url>`).
 - Datenbank: genau ein dauerhafter Neon-Branch `main` für Vercel Production (Integration über

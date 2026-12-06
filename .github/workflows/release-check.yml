@@ -35,6 +35,19 @@ env:
   STATUS_CONTEXT: "Vercel - hege: release-check"
 
 jobs:
+  log-event:
+    name: Log Vercel Event
+    runs-on: ubuntu-latest
+    if: github.event_name == 'repository_dispatch'
+    steps:
+      - name: Print repository_dispatch payload
+        env:
+          EVENT_ACTION: ${{ github.event.action }}
+          PAYLOAD: ${{ toJSON(github.event.client_payload) }}
+        run: |
+          echo "action: $EVENT_ACTION"
+          echo "$PAYLOAD"
+
   release-check:
     name: Release Smoke (Deployment)
     runs-on: ubuntu-latest
@@ -51,6 +64,10 @@ jobs:
           SHA: ${{ github.event.client_payload.git.sha }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
+          if [ -z "$SHA" ]; then
+            echo "::error::repository_dispatch payload has no git.sha; cannot set the Vercel deployment check status."
+            exit 1
+          fi
           gh api "repos/${GITHUB_REPOSITORY}/statuses/${SHA}" \
             -f state=pending \
             -f context="$STATUS_CONTEXT" \
@@ -120,7 +137,7 @@ jobs:
         run: node ./apps/web/scripts/smoke-release.mjs "$TARGET_URL"
 
       - name: Report commit status to Vercel
-        if: always() && github.event_name == 'repository_dispatch'
+        if: always() && github.event_name == 'repository_dispatch' && github.event.client_payload.git.sha != ''
         env:
           GH_TOKEN: ${{ github.token }}
           SHA: ${{ github.event.client_payload.git.sha }}
