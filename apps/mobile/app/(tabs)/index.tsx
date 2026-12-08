@@ -48,7 +48,8 @@ import { spacing, radius } from "@hege/tokens";
  *
  * Aufbau:
  *  1. Hero (ScreenShell) mit Datum + Revier + User.
- *  2. Optional: Offline-Queue-Toolbar.
+ *  2. Revierkarte (aus der Sitzung, unabhängig vom Dashboard-Laden).
+ *  3. Optional: Offline-Queue-Toolbar.
  *  3. Aktivitaets-Feed: chronologisch sortierte Mischung aus Ansitzen,
  *     Fallwild-Erfassungen und Benachrichtigungen.
  *  4. Aktive Ansitze (nur wenn vorhanden) als kompakte Liste.
@@ -73,6 +74,7 @@ export default function HeuteScreen() {
   const [queueMessage, setQueueMessage] = useState<string | null>(null);
   const [discardingEntryId, setDiscardingEntryId] = useState<string | null>(null);
   const [retryingEntryId, setRetryingEntryId] = useState<string | null>(null);
+  const [mapReloadToken, setMapReloadToken] = useState(0);
 
   useFocusEffect(useCallback(() => {
     void loadDashboard();
@@ -207,6 +209,7 @@ export default function HeuteScreen() {
         refreshing: isRefreshing,
         onRefresh: () => {
           void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+          setMapReloadToken((value) => value + 1);
           void loadDashboard({ refreshing: true });
         }
       }}
@@ -228,7 +231,15 @@ export default function HeuteScreen() {
         </View>
       }
     >
-      {snapshot ? <RevierMapCard key={snapshot.membership.id} revierId={snapshot.revier.id} name={snapshot.revier.name} /> : null}
+      {/* Karte hängt an der Sitzung statt am Dashboard: sie erscheint sofort und bleibt bei einem Dashboard-Fehler sichtbar. */}
+      {session.session ? (
+        <RevierMapCard
+          key={session.session.membership.id}
+          revierId={session.session.revier.id}
+          name={session.session.revier.name}
+          reloadToken={mapReloadToken}
+        />
+      ) : null}
       {!queueIsEmpty ? (
         <View style={styles.toolbar}>
           <Pressable
