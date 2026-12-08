@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useFocusEffect, useRouter } from "expo-router";
 import { Platform, Pressable, Text, View } from "react-native";
 import MapView, { Marker, Polygon, PROVIDER_GOOGLE, type Region } from "react-native-maps";
@@ -23,6 +23,8 @@ import {
   markerModeForRegion,
   regionForCluster,
 } from "../lib/facility-marker-layout";
+
+const NO_FACILITIES: ReviereinrichtungListItem[] = [];
 
 export function RevierMapCard({
   revierId,
@@ -80,12 +82,22 @@ export function RevierMapCard({
     }, [revierId, reloadToken, retryCount]),
   );
   const map = result?.revierId === revierId ? result.map : null;
-  const facilities = result?.revierId === revierId ? result.facilities : [];
-  const region = map
-    ? mapBounds(map.areas)
-    : facilities.length
-      ? buildInitialRegion(session?.revier.zentrum, facilities)
-      : null;
+  const facilities =
+    result?.revierId === revierId ? result.facilities : NO_FACILITIES;
+  const boundaryRegion = useMemo(() => (map ? mapBounds(map.areas) : null), [map]);
+  const zentrum = session?.revier.zentrum;
+  // Ohne Grenzpunkte richtet sich die Karte nach den Einrichtungen aus.
+  const region = useMemo(
+    () =>
+      boundaryRegion ??
+      (facilities.length ? buildInitialRegion(zentrum, facilities) : null),
+    [boundaryRegion, facilities, zentrum],
+  );
+  const regionKey = region ? JSON.stringify(region) : "";
+  // Neue Ausgangslage (z. B. nach dem Neuladen): alte Sichtbereich-Werte verwerfen.
+  useEffect(() => {
+    setVisibleRegion(null);
+  }, [regionKey]);
   const supported =
     Platform.OS === "ios" ||
     (Platform.OS === "android" &&
@@ -95,10 +107,17 @@ export function RevierMapCard({
   const markerMode = activeRegion ? markerModeForRegion(activeRegion) : "dot";
   const clusters = useMemo(
     () =>
-      activeRegion && mapSize
-        ? clusterFacilityMarkers(facilities, activeRegion, mapSize, markerMode)
+      activeRegion
+        ? clusterFacilityMarkers(
+            facilities,
+            activeRegion,
+            // Vor dem ersten Layout mit der erwarteten Größe rechnen, damit alle
+            // Marker gleich beim ersten Zeichnen da sind.
+            mapSize ?? { width: 360, height: expanded ? 480 : 260 },
+            markerMode,
+          )
         : [],
-    [facilities, activeRegion, mapSize, markerMode],
+    [facilities, activeRegion, mapSize, markerMode, expanded],
   );
   const clusterByFacility = useMemo(() => {
     const byId = new Map<string, (typeof clusters)[number]>();
@@ -109,7 +128,7 @@ export function RevierMapCard({
   }, [clusters]);
   const view = describeRevierMapCard({
     loaded,
-    hasBoundary: Boolean(map),
+    hasBoundary: Boolean(boundaryRegion),
     facilityCount: facilities.length,
     mapFailed: loaded && error,
     facilitiesFailed: loaded && facilityError,
@@ -127,7 +146,7 @@ export function RevierMapCard({
       {view.showMap && region ? (
         <MapView
           ref={mapRef}
-          key={revierId + JSON.stringify(region)}
+          key={revierId + regionKey}
           style={{ height: expanded ? 480 : 260, borderRadius: 16 }}
           initialRegion={region}
           onLayout={(event) => {
