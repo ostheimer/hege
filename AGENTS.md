@@ -5,6 +5,12 @@ mit Turbo): Web-Backoffice (`apps/web`), Expo-Mobile-App für Jäger im Feld (`a
 gemeinsame Pakete (`packages/domain`, `tokens`, `icons`). Stand, Schnellstart, Umgebungs-
 variablen und Befehle stehen in `README.md`, Architektur und Fachdokumente in `docs/`.
 
+## Programm für dieses Projekt
+
+Dieses Projekt läuft in **Codex**: PM und alle Arbeits-Chats sitzen dort. Aus Claude Code wird an diesem
+Projekt nicht gearbeitet. Überschneidungen mit anderen Projekten werden über ein GitHub-Issue abgestimmt.
+(Entscheidung des Inhabers, 09.12.2026)
+
 ## Sprache und Produktentscheidungen
 
 - Die Projektdokumentation ist auf Deutsch. Produktsprache der App ist Deutsch für Österreich
