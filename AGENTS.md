@@ -7,8 +7,8 @@ variablen und Befehle stehen in `README.md`, Architektur und Fachdokumente in `d
 
 ## Programm für dieses Projekt
 
-Dieses Projekt läuft in **Codex**: PM und alle Arbeits-Chats sitzen dort. Aus Claude Code wird an diesem
-Projekt nicht gearbeitet. Überschneidungen mit anderen Projekten werden über ein GitHub-Issue abgestimmt.
+Der PM und alle Arbeits-Chats für Hege arbeiten ausschließlich in **Codex**.
+Überschneidungen mit anderen Projekten werden über ein GitHub-Issue abgestimmt.
 (Entscheidung des Inhabers, 09.12.2026)
 
 ## Sprache und Produktentscheidungen
