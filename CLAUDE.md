@@ -1,5 +1,6 @@
 # Projektregeln
 
-Das Projektwissen für dieses Repo steht in der AGENTS.md und gilt für Claude Code genauso wie für Codex:
+Der PM und alle Arbeits-Chats für Hege arbeiten ausschließlich in **Codex**.
+Aus Claude Code keine Projektarbeit beginnen oder fortsetzen.
 
 @AGENTS.md
