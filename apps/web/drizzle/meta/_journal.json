@@ -120,6 +120,13 @@
       "when": 1797775602167,
       "tag": "0016_map_delegation",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797776499981,
+      "tag": "0017_fachvertretung",
+      "breakpoints": true
     }
   ]
 }

@@ -56,7 +56,7 @@ export async function getCurrentAuthContext(): Promise<AuthContextResponse> {
   if (context.agent?.actorUserId &&
       (resolved.membership.id !== context.membershipId || resolved.user.id !== context.userId ||
        resolved.activeRevierId !== context.revierId || resolved.membership.role !== context.role)) {
-    throw new RouteError("Geänderte Kartenvertretung. Bitte erneut versuchen.", 403, "forbidden");
+    throw new RouteError("Geänderte Vertretung. Bitte erneut versuchen.", 403, "forbidden");
   }
   return resolved;
 }

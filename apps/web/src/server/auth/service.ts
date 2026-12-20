@@ -173,7 +173,7 @@ export async function resolveAuthContext(context: SessionTokenContext): Promise<
   return toAuthContextResponse(
     user,
     activeMembership,
-    membershipsForUser,
+    context.agent?.actorUserId ? [activeMembership] : membershipsForUser,
     context.impersonator,
     impersonatorUser
   );

@@ -82,3 +82,23 @@ Impersonation und Plattformverwaltung bleiben für Agent-Schlüssel gesperrt.
 
 Vor dem ersten Import den Kartenstand lesen. Nur bei leerem Stand mit `revision: null`
 und `confirmReplace: false` speichern. Bei Konflikt neu lesen und vergleichen.
+
+## Fachfunktionen im freigegebenen Testrevier
+
+Ab Migration 0017 kann der Betreiber am einzelnen Schlüssel in
+`agent_api_keys.delegation_revier_id` dessen ausdrücklich freigegebenes Testrevier
+eintragen. Vorgabe ist `NULL`. Zum Entziehen wieder auf `NULL` setzen. Ein Wechsel des
+Agent-Kontos in ein anderes Revier überträgt diese Freigabe nicht.
+
+Mit `X-Hege-Revier-Membership` gilt die aktive menschliche Mitgliedschaft im selben
+Revier für genau eine Anfrage. Die Auswahl bei `GET /api/v1/me` anhand von
+`membership.id` und `activeRevierId` prüfen. Ohne Header ist der Agent wieder selbst tätig.
+Bei jedem Aufruf werden Schlüssel, Ablauf, Revier und Ziel geprüft und Handelnder und Ziel
+getrennt protokolliert. Die Antwort enthält nur die Mitgliedschaft im gewählten Revier.
+
+Erlaubt sind die fachlichen API-Bereiche für Übersicht, Aktivitäten, Ansitze, Aufgaben,
+Kontaktlisten, Dokumente, Fallwild, Ortsbestimmung, Protokolle, Einrichtungen, Meldungen,
+Sitzungen, Wetter und die bisher gespeicherten Kartenversionen. Für den aktuellen Kartenstand
+und das Speichern gilt weiterhin allein die separate Kartenvertretung. Beide Header dürfen
+nicht kombiniert werden. Anmeldung, Benutzerverwaltung, Einladungen und Reviereinrichtung
+sind ausgeschlossen. Es wird keine Web- oder App-Sitzung für den Agenten angelegt.
