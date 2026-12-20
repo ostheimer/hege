@@ -173,3 +173,44 @@ describe("Protokollierte Kartenvertretung", () => {
     await expect(run()).rejects.toThrow("Audit");
   });
 });
+
+describe("Fachvertretung pro Anfrage", () => {
+  async function prepare(scope: string | null = "revier-attersee") {
+    const { generated, deps, recordUse } = await setup({
+      lookup: (id, secret) => ({ ...buildLookup(secret, { id }), delegationRevierId: scope })
+    });
+    const target = { userId: "human", membershipId: "member", revierId: "revier-attersee",
+      role: "ausgeher" as const, disabledAt: null, isAgent: false };
+    const loadTarget = vi.fn(async () => target);
+    async function run(path = "aufgaben", active = true, mixed = false) {
+      const headers = new Headers(await createAgentRequestStamp({ method: "GET", path: "/api/v1/" + path }, SECRET));
+      if (active) headers.set("x-hege-revier-membership", target.membershipId);
+      if (mixed) headers.set("x-hege-map-membership", target.membershipId);
+      return resolveAgentRequestContext(generated.token, headers, { ...deps, loadTarget });
+    }
+    return { run, recordUse, loadTarget, target };
+  }
+
+  it("wechselt für genau einen Aufruf und kehrt zum Agent-Profil zurück", async () => {
+    const { run, recordUse } = await prepare();
+    expect(await run()).toMatchObject({ role: "ausgeher", userId: "human", agent: { actorUserId: "agent-user" } });
+    expect(recordUse).toHaveBeenCalledWith(expect.objectContaining({ targetMembershipId: "member", userId: "agent-user" }));
+    expect(await run("me", false)).toMatchObject({ userId: "agent-user", role: "schriftfuehrer" });
+  });
+
+  it.each(["platform/users", "auth/change-pin", "memberships/invitations", "public/register",
+    "reviere/active/setup", "revier-map", "dashboard-other", "unbekannt"])("sperrt %s", async path => {
+    await expect((await prepare()).run(path)).rejects.toMatchObject({ status: 403 });
+  });
+
+  it.each([null, "anderes-revier"])("prüft die Revierbindung %s", async scope => {
+    await expect((await prepare(scope)).run()).rejects.toMatchObject({ status: 403 });
+  });
+
+  it("verweigert gemischte Vertretungen und gesperrte Ziele", async () => {
+    const { run, target, loadTarget } = await prepare();
+    await expect(run("dashboard", true, true)).rejects.toMatchObject({ status: 403 });
+    loadTarget.mockResolvedValue({ ...target, isAgent: true });
+    await expect(run("ansitze/live")).rejects.toMatchObject({ status: 403 });
+  });
+});

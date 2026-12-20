@@ -11,6 +11,7 @@ import type { SessionTokenContext } from "./tokens";
 
 export interface AgentKeyLookup {
   mapDelegation?: boolean;
+  delegationRevierId?: string | null;
   id: string;
   secretHash: string;
   label: string;
@@ -24,7 +25,7 @@ export interface AgentKeyLookup {
   membershipUserId: string;
 }
 
-interface MapTarget {
+interface DelegationTarget {
   userId: string;
   membershipId: string;
   revierId: string;
@@ -50,7 +51,7 @@ export interface AgentContextDeps {
   stampSecret: string;
   now: () => Date;
   loadKey: (id: string) => Promise<AgentKeyLookup | undefined>;
-  loadTarget?: (id: string) => Promise<MapTarget | undefined>;
+  loadTarget?: (id: string) => Promise<DelegationTarget | undefined>;
   recordUse: (use: AgentRequestUse) => Promise<void>;
 }
 
@@ -86,14 +87,17 @@ export async function resolveAgentRequestContext(
   const now = deps.now();
   assertAgentKeyUsable(key, now);
 
-  const selected = requestHeaders.get("x-hege-map-membership");
-  let target: MapTarget | undefined;
+  const map = requestHeaders.get("x-hege-map-membership");
+  const work = requestHeaders.get("x-hege-revier-membership");
+  const selected = map ?? work;
+  let target: DelegationTarget | undefined;
   if (selected !== null) {
-    const forbidden = () => new RouteError("Kartenvertretung nicht erlaubt.", 403, "forbidden");
-    if (!key.mapDelegation || !selected || selected.length > 200 ||
-        stamp.path !== "/api/v1/revier-map" || !["GET", "PUT"].includes(stamp.method)) {
-      throw forbidden();
-    }
+    const forbidden = () => new RouteError("Vertretung nicht erlaubt.", 403, "forbidden");
+    const authorized = map !== null
+      ? work === null && key.mapDelegation && stamp.path === "/api/v1/revier-map" &&
+        ["GET", "PUT"].includes(stamp.method)
+      : key.delegationRevierId === key.revierId && isWorkRequest(stamp.path, stamp.method);
+    if (!authorized || !selected || selected.length > 200) throw forbidden();
     target = await deps.loadTarget?.(selected);
     if (!target || target.membershipId !== selected || target.revierId !== key.revierId ||
         target.disabledAt || target.isAgent || target.userId === key.userId) throw forbidden();
@@ -117,6 +121,20 @@ export async function resolveAgentRequestContext(
     role: target?.role ?? key.role,
     agent: { keyId: key.id, label: key.label, ...(target && { actorUserId: key.userId }) }
   };
+}
+
+// Nur fachliche Routen. Neue Bereiche und die Kartenfreigabe bleiben getrennt.
+const workAreas = new Set([
+  "activities", "ansitze", "aufgaben", "contact-lists", "dashboard", "documents",
+  "fallwild", "geo", "me", "protokolle", "reviereinrichtungen", "reviermeldungen",
+  "sitzungen", "weather"
+]);
+
+function isWorkRequest(path: string, method: string) {
+  if (path === "/api/v1/revier-map/versions") return method === "GET";
+  if (!path.startsWith("/api/v1/") || !["GET", "POST", "PUT", "PATCH", "DELETE"].includes(method)) return false;
+  const [area] = path.slice("/api/v1/".length).split("/");
+  return workAreas.has(area ?? "");
 }
 
 function createDefaultDeps(): AgentContextDeps {
@@ -146,6 +164,7 @@ async function loadAgentKeyFromDb(id: string): Promise<AgentKeyLookup | undefine
       id: agentApiKeys.id,
       secretHash: agentApiKeys.secretHash,
       mapDelegation: agentApiKeys.mapDelegation,
+      delegationRevierId: agentApiKeys.delegationRevierId,
       label: agentApiKeys.label,
       userId: agentApiKeys.userId,
       membershipId: agentApiKeys.membershipId,

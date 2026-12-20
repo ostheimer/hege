@@ -1,0 +1,1 @@
+ALTER TABLE "agent_api_keys" ADD COLUMN "delegation_revier_id" text;
