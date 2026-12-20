@@ -85,13 +85,12 @@ export function RevierMapCard({
   const facilities =
     result?.revierId === revierId ? result.facilities : NO_FACILITIES;
   const boundaryRegion = useMemo(() => (map ? mapBounds(map.areas) : null), [map]);
-  const zentrum = session?.revier.zentrum;
-  // Ohne Grenzpunkte richtet sich die Karte nach den Einrichtungen aus.
+  // Ein entferntes Revierzentrum würde den Ausschnitt ohne Grenze zu weit aufziehen.
   const region = useMemo(
     () =>
       boundaryRegion ??
-      (facilities.length ? buildInitialRegion(zentrum, facilities) : null),
-    [boundaryRegion, facilities, zentrum],
+      (facilities.length ? buildInitialRegion(undefined, facilities) : null),
+    [boundaryRegion, facilities],
   );
   const regionKey = region ? JSON.stringify(region) : "";
   // Neue Ausgangslage (z. B. nach dem Neuladen): alte Sichtbereich-Werte verwerfen.

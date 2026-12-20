@@ -38,6 +38,19 @@ describe("buildInitialRegion", () => {
     expect(region.longitudeDelta).toBe(MIN_REGION_DELTA);
   });
 
+  it("rahmt ohne Revierzentrum nur die Einrichtungen mit etwas Rand ein", () => {
+    const region = buildInitialRegion(undefined, [
+      { location: { lat: 47.8, lng: 13.4 } },
+      { location: { lat: 47.82, lng: 13.44 } },
+      { location: { lat: 47.81, lng: 13.41 } }
+    ]);
+
+    expect(region.latitude).toBeCloseTo(47.81, 6);
+    expect(region.longitude).toBeCloseTo(13.42, 6);
+    expect(region.latitudeDelta).toBeCloseTo(0.028, 6);
+    expect(region.longitudeDelta).toBeCloseTo(0.056, 6);
+  });
+
   it("umschliesst Center und Ansitze mit Padding und mittigem Centroid", () => {
     const center = { lat: 48.0, lng: 16.0 };
     const region = buildInitialRegion(center, [
