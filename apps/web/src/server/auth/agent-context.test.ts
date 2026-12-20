@@ -121,3 +121,55 @@ describe("Agent-Kontext aus Bearer-Schlüssel", () => {
     ).rejects.toMatchObject({ status: 401 });
   });
 });
+
+describe("Protokollierte Kartenvertretung", () => {
+  async function delegate(granted = true) {
+    const { generated, deps, recordUse } = await setup({
+      lookup: (id, secret) => ({ ...buildLookup(secret, { id }), mapDelegation: granted })
+    });
+    const target = { userId: "human", membershipId: "target", revierId: "revier-attersee",
+      role: "revier-admin" as const, disabledAt: null, isAgent: false };
+    const loadTarget = vi.fn(async () => target);
+    async function run(path = "/api/v1/revier-map", method = "PUT") {
+      const headers = new Headers(await createAgentRequestStamp({ method, path }, SECRET));
+      headers.set("x-hege-map-membership", target.membershipId);
+      return resolveAgentRequestContext(generated.token, headers, { ...deps, loadTarget });
+    }
+    return { run, recordUse, loadTarget, target };
+  }
+
+  it("verwendet die Zielrechte und protokolliert beide Identitäten", async () => {
+    const { run, recordUse } = await delegate();
+    expect(await run()).toMatchObject({ userId: "human", membershipId: "target", role: "revier-admin",
+      agent: { actorUserId: "agent-user" } });
+    expect(recordUse).toHaveBeenCalledWith(expect.objectContaining({ userId: "agent-user",
+      targetUserId: "human", targetMembershipId: "target" }));
+  });
+
+  it("verweigert Vertretung ohne ausdrückliche Freigabe am Schlüssel", async () => {
+    const { run, loadTarget } = await delegate(false);
+    await expect(run()).rejects.toMatchObject({ status: 403 });
+    expect(loadTarget).not.toHaveBeenCalled();
+  });
+
+  it.each(["/api/v1/auth/impersonation", "/api/v1/platform/users", "/api/v1/me", "/api/v1/members"])(
+    "erlaubt keine Vertretung für %s", async path => {
+      const { run } = await delegate();
+      await expect(run(path)).rejects.toMatchObject({ status: 403 });
+    });
+
+  it.each([{ revierId: "fremd" }, { disabledAt: "2026-01-01" }, { isAgent: true }, { membershipId: "andere" }])(
+    "weist unzulässige Ziele zurück: %o", async change => {
+      const { run, target, loadTarget } = await delegate();
+      loadTarget.mockResolvedValue({ ...target, ...change } as typeof target);
+      await expect(run()).rejects.toMatchObject({ status: 403 });
+    });
+
+  it("wendet auch die niedrigere Zielrolle an und bricht bei Protokollfehler ab", async () => {
+    const { run, target, loadTarget, recordUse } = await delegate();
+    loadTarget.mockResolvedValue({ ...target, role: "ausgeher" } as unknown as typeof target);
+    expect((await run("/api/v1/revier-map", "GET")).role).toBe("ausgeher");
+    recordUse.mockRejectedValue(new Error("Audit"));
+    await expect(run()).rejects.toThrow("Audit");
+  });
+});

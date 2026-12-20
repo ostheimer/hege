@@ -2,7 +2,7 @@ import type { Role } from "@hege/domain";
 import { eq } from "drizzle-orm";
 
 import { getDb } from "../db/client";
-import { agentApiKeys, memberships, platformAuditLog, users } from "../db/schema";
+import { agentAccounts, agentApiKeys, memberships, platformAuditLog, users } from "../db/schema";
 import { getServerEnv } from "../env";
 import { RouteError } from "../http/errors";
 import { assertAgentKeyUsable, parseAgentKey, verifyAgentSecret } from "./agent-keys";
@@ -10,6 +10,7 @@ import { readAgentRequestStamp } from "./agent-request-stamp";
 import type { SessionTokenContext } from "./tokens";
 
 export interface AgentKeyLookup {
+  mapDelegation?: boolean;
   id: string;
   secretHash: string;
   label: string;
@@ -23,7 +24,18 @@ export interface AgentKeyLookup {
   membershipUserId: string;
 }
 
+interface MapTarget {
+  userId: string;
+  membershipId: string;
+  revierId: string;
+  role: Role;
+  disabledAt: string | null;
+  isAgent: boolean;
+}
+
 export interface AgentRequestUse {
+  targetUserId?: string;
+  targetMembershipId?: string;
   keyId: string;
   userId: string;
   membershipId: string;
@@ -38,6 +50,7 @@ export interface AgentContextDeps {
   stampSecret: string;
   now: () => Date;
   loadKey: (id: string) => Promise<AgentKeyLookup | undefined>;
+  loadTarget?: (id: string) => Promise<MapTarget | undefined>;
   recordUse: (use: AgentRequestUse) => Promise<void>;
 }
 
@@ -73,7 +86,21 @@ export async function resolveAgentRequestContext(
   const now = deps.now();
   assertAgentKeyUsable(key, now);
 
+  const selected = requestHeaders.get("x-hege-map-membership");
+  let target: MapTarget | undefined;
+  if (selected !== null) {
+    const forbidden = () => new RouteError("Kartenvertretung nicht erlaubt.", 403, "forbidden");
+    if (!key.mapDelegation || !selected || selected.length > 200 ||
+        stamp.path !== "/api/v1/revier-map" || !["GET", "PUT"].includes(stamp.method)) {
+      throw forbidden();
+    }
+    target = await deps.loadTarget?.(selected);
+    if (!target || target.membershipId !== selected || target.revierId !== key.revierId ||
+        target.disabledAt || target.isAgent || target.userId === key.userId) throw forbidden();
+  }
+
   await deps.recordUse({
+    ...(target && { targetUserId: target.userId, targetMembershipId: target.membershipId }),
     keyId: key.id,
     userId: key.userId,
     membershipId: key.membershipId,
@@ -84,11 +111,11 @@ export async function resolveAgentRequestContext(
   });
 
   return {
-    userId: key.userId,
-    membershipId: key.membershipId,
+    userId: target?.userId ?? key.userId,
+    membershipId: target?.membershipId ?? key.membershipId,
     revierId: key.revierId,
-    role: key.role,
-    agent: { keyId: key.id, label: key.label }
+    role: target?.role ?? key.role,
+    agent: { keyId: key.id, label: key.label, ...(target && { actorUserId: key.userId }) }
   };
 }
 
@@ -100,6 +127,15 @@ function createDefaultDeps(): AgentContextDeps {
     stampSecret: env.authTokenSecret,
     now: () => new Date(),
     loadKey: loadAgentKeyFromDb,
+    loadTarget: async (id) => {
+      const [row] = await getDb().select({
+        userId: users.id, membershipId: memberships.id, revierId: memberships.revierId,
+        role: memberships.role, disabledAt: users.disabledAt, agentId: agentAccounts.userId
+      }).from(memberships).innerJoin(users, eq(users.id, memberships.userId))
+        .leftJoin(agentAccounts, eq(users.id, agentAccounts.userId))
+        .where(eq(memberships.id, id)).limit(1);
+      return row && { ...row, isAgent: row.agentId !== null };
+    },
     recordUse: recordAgentUseInDb
   };
 }
@@ -109,6 +145,7 @@ async function loadAgentKeyFromDb(id: string): Promise<AgentKeyLookup | undefine
     .select({
       id: agentApiKeys.id,
       secretHash: agentApiKeys.secretHash,
+      mapDelegation: agentApiKeys.mapDelegation,
       label: agentApiKeys.label,
       userId: agentApiKeys.userId,
       membershipId: agentApiKeys.membershipId,
@@ -137,8 +174,8 @@ async function recordAgentUseInDb(use: AgentRequestUse) {
       id: `agent-request-${use.requestId}`,
       action: "agent-request",
       actorUserId: use.userId,
-      targetUserId: use.userId,
-      targetMembershipId: use.membershipId,
+      targetUserId: use.targetUserId ?? use.userId,
+      targetMembershipId: use.targetMembershipId ?? use.membershipId,
       agentKeyId: use.keyId,
       detail: `${use.method} ${use.path}`.slice(0, 500),
       createdAt: use.at

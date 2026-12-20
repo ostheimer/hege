@@ -21,6 +21,7 @@ export interface SessionTokenContext {
 }
 
 export interface AgentContext {
+  actorUserId?: string;
   keyId: string;
   label: string;
 }

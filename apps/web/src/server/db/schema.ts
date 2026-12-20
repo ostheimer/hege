@@ -94,6 +94,7 @@ export const agentApiKeys = pgTable(
       .references(() => memberships.id),
     label: text("label").notNull(),
     secretHash: text("secret_hash").notNull(),
+    mapDelegation: boolean("map_delegation").notNull().default(false),
     createdByUserId: text("created_by_user_id")
       .notNull()
       .references(() => users.id),

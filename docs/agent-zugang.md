@@ -64,3 +64,21 @@ Drive.
 1. Neuen Schlüssel mit `create-key` in eine neue Datei schreiben und prüfen.
 2. Datei nach `~/.config/hege/agent.env` verschieben.
 3. Alten Schlüssel mit `revoke` widerrufen.
+
+## Kartenvertretung im eigenen Revier
+
+Ab Migration 0016 kann der Betreiber die Kartenvertretung für einen einzelnen Schlüssel
+mit `agent_api_keys.map_delegation` freigeben. Vorgabe für alle bestehenden und neuen
+Schlüssel ist `false`. Eine Freigabe gilt längstens bis zum Widerruf oder Ablauf des Schlüssels.
+Zum Entziehen das Feld auf `false` setzen. Ein Ersatzschlüssel übernimmt die Freigabe nicht.
+
+Bei `GET` und `PUT /api/v1/revier-map` wählt der optionale Header
+`X-Hege-Map-Membership` eine aktive menschliche Mitgliedschaft im selben Revier.
+Auch bei einem Plattform-Admin als Ziel gelten ausschließlich die Kartenrechte für dieses
+Revier. Ein Ausgeher als Ziel erhält kein Schreibrecht. Ohne Header gelten die bisherigen
+Agent-Rechte. Die API protokolliert den Agenten als Handelnden, den Schlüssel und das Ziel.
+Es entstehen weder eine menschliche Sitzung noch neue Anmeldedaten. Die allgemeine
+Impersonation und Plattformverwaltung bleiben für Agent-Schlüssel gesperrt.
+
+Vor dem ersten Import den Kartenstand lesen. Nur bei leerem Stand mit `revision: null`
+und `confirmReplace: false` speichern. Bei Konflikt neu lesen und vergleichen.
