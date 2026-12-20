@@ -1,0 +1,1 @@
+ALTER TABLE "agent_api_keys" ADD COLUMN "map_delegation" boolean DEFAULT false NOT NULL;

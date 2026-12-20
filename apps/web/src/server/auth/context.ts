@@ -52,7 +52,13 @@ async function resolveTokenContext(token: string): Promise<RequestContext> {
 
 export async function getCurrentAuthContext(): Promise<AuthContextResponse> {
   const context = await getRequestContext();
-  return resolveAuthContext(context);
+  const resolved = await resolveAuthContext(context);
+  if (context.agent?.actorUserId &&
+      (resolved.membership.id !== context.membershipId || resolved.user.id !== context.userId ||
+       resolved.activeRevierId !== context.revierId || resolved.membership.role !== context.role)) {
+    throw new RouteError("Geänderte Kartenvertretung. Bitte erneut versuchen.", 403, "forbidden");
+  }
+  return resolved;
 }
 
 export async function getOptionalAuthContext(): Promise<AuthContextResponse | null> {
