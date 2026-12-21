@@ -46,7 +46,7 @@ export default function RootLayout() {
         <Stack.Screen name="(tabs)" options={{ title: "hege" }} />
         <Stack.Screen name="aktivitaeten" options={{ headerShown: true, title: "Aktivitäten", headerBackVisible: false, headerLeft: HeaderBackButton }} />
         <Stack.Screen name="revierkarte-erfassen" options={{ headerShown: true, title: "Reviergrenze", headerBackVisible: false, headerLeft: HeaderBackButton }} />
-        <Stack.Screen name="revierkarte" options={{ headerShown: true, title: "Revierkarte", headerBackVisible: false, headerLeft: HeaderBackButton }} />
+        <Stack.Screen name="revierkarte" />
         <Stack.Screen name="reviereinrichtung/[id]" options={{ headerShown: true, title: "Einrichtung", headerBackVisible: false, headerLeft: HeaderBackButton }} />
         <Stack.Screen
           name="ueber-hege"
