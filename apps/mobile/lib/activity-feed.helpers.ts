@@ -131,15 +131,15 @@ export function formatRelativeTime(
 }
 
 /**
- * Formatiert das heutige Datum als deutsches Eyebrow-Label, z.B.
- * "Donnerstag, 8. Mai 2026".
+ * Kurzes Datum neben dem Synchronisationsstatus auf „Heute“, z. B.
+ * "Mo., 21.12.2026".
  */
 export function formatTodayLabel(now: Date = new Date()): string {
   try {
     return new Intl.DateTimeFormat("de-AT", {
-      weekday: "long",
-      day: "numeric",
-      month: "long",
+      weekday: "short",
+      day: "2-digit",
+      month: "2-digit",
       year: "numeric"
     }).format(now);
   } catch {

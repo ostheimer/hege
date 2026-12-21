@@ -1,7 +1,7 @@
 import type { DashboardResponse } from "@hege/domain";
 import { describe, expect, it } from "vitest";
 
-import { buildActivityFeed, formatRelativeTime } from "./activity-feed.helpers";
+import { buildActivityFeed, formatRelativeTime, formatTodayLabel } from "./activity-feed.helpers";
 
 /**
  * Wir stubben nur die fuer den Feed gelesenen Felder. So muessen wir bei
@@ -154,4 +154,8 @@ describe("formatRelativeTime", () => {
     expect(result).toMatch(/15/);
     expect(result).toMatch(/Apr/i);
   });
+});
+
+it("hält Wochentag und vollständiges Datum über der Revierkarte kompakt", () => {
+  expect(formatTodayLabel(new Date(2026, 11, 21, 12))).toMatch(/^Mo\.?,?\s21\.12\.2026$/);
 });
