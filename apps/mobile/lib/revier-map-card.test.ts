@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { describeRevierMapCard, fitMapRegion, zoomMapRegion, type RevierMapCardInput } from "./revier-map-card.helpers";
+import { describeRevierMapCard, fitMapRegion, mapViewport, zoomMapRegion, type RevierMapCardInput } from "./revier-map-card.helpers";
 
 const base: RevierMapCardInput = {
   loaded: true,
@@ -85,6 +85,15 @@ describe("Kartenausschnitt", () => {
   it("verwendet bis zum Layout den ursprünglichen Ausschnitt", () => {
     expect(fitMapRegion(bounds, null)).toEqual(bounds);
     expect(fitMapRegion(bounds, { width: 0, height: 100 })).toEqual(bounds);
+  });
+
+  it("behält die Karteninstanz beim Einblenden der Ortswarnung und passt nur die Übersicht an", () => {
+    const full = mapViewport(bounds, { width: 402, height: 732 });
+    const withNotice = mapViewport(bounds, { width: 402, height: 706 });
+    expect(withNotice.region).not.toEqual(full.region);
+    expect(withNotice.regionKey).toBe(full.regionKey);
+    const changed = mapViewport({ ...bounds, latitude: 47 }, { width: 402, height: 706 });
+    expect(changed.regionKey).not.toBe(full.regionKey);
   });
 
   it("zoomt um den verschobenen Mittelpunkt und lässt die Übersicht intakt", () => {

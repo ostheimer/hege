@@ -77,3 +77,11 @@ export function zoomMapRegion(current: MapRegion, factor: 0.5 | 2): MapRegion {
     longitudeDelta: Math.min(360, current.longitudeDelta * factor)
   };
 }
+
+export function mapViewport(bounds: MapRegion | null, size: { width: number; height: number } | null) {
+  const region = bounds && fitMapRegion(bounds, size);
+  // Layoutänderungen passen nur das Ziel von „Übersicht“ an. Ein neuer Key
+  // würde die native Karte samt aktuellem Zoom und Mittelpunkt ersetzen.
+  const regionKey = bounds ? JSON.stringify(bounds) : "";
+  return { region, regionKey };
+}

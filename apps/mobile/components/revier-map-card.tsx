@@ -33,7 +33,7 @@ import { MapAction, MapControls } from "./revier-map-controls";
 import { renderMapAreas } from "./revier-map-areas";
 import {
   describeRevierMapCard,
-  fitMapRegion,
+  mapViewport,
   zoomMapRegion,
 } from "../lib/revier-map-card.helpers";
 import {
@@ -118,15 +118,14 @@ export function RevierMapCard({
       (facilities.length ? buildInitialRegion(undefined, facilities) : null),
     [boundaryRegion, facilities],
   );
-  const region = useMemo(
-    () => bounds && fitMapRegion(bounds, mapSize),
+  const { region, regionKey } = useMemo(
+    () => mapViewport(bounds, mapSize),
     [bounds, mapSize],
   );
   const polygons = useMemo(
     () => (map ? renderMapAreas(map.areas, dark) : null),
     [map, dark],
   );
-  const regionKey = region ? JSON.stringify(region) : "";
   // Neue Ausgangslage (z. B. nach dem Neuladen): alte Sichtbereich-Werte verwerfen.
   useEffect(() => {
     setVisibleRegion(null);
