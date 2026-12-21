@@ -1,3 +1,5 @@
+import type { MapRegion } from "./facility-marker-layout";
+
 export interface RevierMapCardInput {
   loaded: boolean;
   hasBoundary: boolean;
@@ -53,4 +55,33 @@ export function describeRevierMapCard(input: RevierMapCardInput): RevierMapCardV
     return { showMap: false, placeholder: "Die Kartenansicht ist auf diesem Gerät nicht verfügbar.", notices, facilityLine, canRetry, canExpand: false };
   }
   return { showMap: true, placeholder: null, notices, facilityLine, canRetry, canExpand: true };
+}
+
+/** Passt die bereits gepolsterte Region an die Kartenfläche an. Ein Längengrad
+ * ist in unseren Breiten kürzer als ein Breitengrad. Nur die kürzere Seite wächst. */
+export function fitMapRegion(bounds: MapRegion, size: { width: number; height: number } | null): MapRegion {
+  if (!size || size.width <= 0 || size.height <= 0) return bounds;
+  const longitudeScale = Math.cos(bounds.latitude * Math.PI / 180);
+  const ratio = size.width / size.height / longitudeScale;
+  return {
+    ...bounds,
+    latitudeDelta: Math.max(bounds.latitudeDelta, bounds.longitudeDelta / ratio),
+    longitudeDelta: Math.max(bounds.longitudeDelta, bounds.latitudeDelta * ratio)
+  };
+}
+
+export function zoomMapRegion(current: MapRegion, factor: 0.5 | 2): MapRegion {
+  return {
+    ...current,
+    latitudeDelta: Math.min(180, current.latitudeDelta * factor),
+    longitudeDelta: Math.min(360, current.longitudeDelta * factor)
+  };
+}
+
+export function mapViewport(bounds: MapRegion | null, size: { width: number; height: number } | null) {
+  const region = bounds && fitMapRegion(bounds, size);
+  // Layoutänderungen passen nur das Ziel von „Übersicht“ an. Ein neuer Key
+  // würde die native Karte samt aktuellem Zoom und Mittelpunkt ersetzen.
+  const regionKey = bounds ? JSON.stringify(bounds) : "";
+  return { region, regionKey };
 }

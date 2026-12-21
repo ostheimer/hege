@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { describeRevierMapCard, type RevierMapCardInput } from "./revier-map-card.helpers";
+import { describeRevierMapCard, fitMapRegion, mapViewport, zoomMapRegion, type RevierMapCardInput } from "./revier-map-card.helpers";
 
 const base: RevierMapCardInput = {
   loaded: true,
@@ -61,5 +61,46 @@ describe("describeRevierMapCard", () => {
   it("meldet ein Gerät ohne Kartendarstellung", () => {
     const view = describeRevierMapCard({ ...base, mapSupported: false });
     expect(view).toMatchObject({ showMap: false, placeholder: "Die Kartenansicht ist auf diesem Gerät nicht verfügbar.", canExpand: false });
+  });
+});
+
+describe("Kartenausschnitt", () => {
+  const bounds = { latitude: 48, longitude: 16, latitudeDelta: 0.1, longitudeDelta: 0.11 };
+
+  it.each([[338, 260], [402, 732], [760, 320]])(
+    "zeigt die gesamte gepolsterte Grenze bei %i × %i ohne Verzerrung",
+    (width, height) => {
+      const region = fitMapRegion(bounds, { width, height });
+      expect(region.latitude).toBe(bounds.latitude);
+      expect(region.longitude).toBe(bounds.longitude);
+      expect(region.latitudeDelta).toBeGreaterThanOrEqual(bounds.latitudeDelta);
+      expect(region.longitudeDelta).toBeGreaterThanOrEqual(bounds.longitudeDelta);
+      expect(region.longitudeDelta * Math.cos(48 * Math.PI / 180) / region.latitudeDelta)
+        .toBeCloseTo(width / height, 5);
+      expect(Math.min(region.latitudeDelta / bounds.latitudeDelta, region.longitudeDelta / bounds.longitudeDelta))
+        .toBeCloseTo(1);
+    }
+  );
+
+  it("verwendet bis zum Layout den ursprünglichen Ausschnitt", () => {
+    expect(fitMapRegion(bounds, null)).toEqual(bounds);
+    expect(fitMapRegion(bounds, { width: 0, height: 100 })).toEqual(bounds);
+  });
+
+  it("behält die Karteninstanz beim Einblenden der Ortswarnung und passt nur die Übersicht an", () => {
+    const full = mapViewport(bounds, { width: 402, height: 732 });
+    const withNotice = mapViewport(bounds, { width: 402, height: 706 });
+    expect(withNotice.region).not.toEqual(full.region);
+    expect(withNotice.regionKey).toBe(full.regionKey);
+    const changed = mapViewport({ ...bounds, latitude: 47 }, { width: 402, height: 706 });
+    expect(changed.regionKey).not.toBe(full.regionKey);
+  });
+
+  it("zoomt um den verschobenen Mittelpunkt und lässt die Übersicht intakt", () => {
+    const moved = { ...bounds, latitude: 48.01 };
+    const close = zoomMapRegion(moved, 0.5);
+    expect(close).toEqual({ ...moved, latitudeDelta: 0.05, longitudeDelta: 0.055 });
+    expect(zoomMapRegion(close, 2)).toEqual(moved);
+    expect(bounds.latitude).toBe(48);
   });
 });
