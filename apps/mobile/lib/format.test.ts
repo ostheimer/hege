@@ -1,6 +1,17 @@
 import { describe, expect, it } from "vitest";
 
-import { firstName, formatApiErrorDescription, formatDateTime } from "./format";
+import { firstName, formatApiErrorDescription, formatAuditAction, formatDateTime } from "./format";
+
+describe("formatAuditAction", () => {
+  it.each([
+    ["agent-account-created", "Agent-Konto angelegt"],
+    ["agent-key-created", "Agent-Schlüssel angelegt"],
+    ["agent-key-revoked", "Agent-Schlüssel widerrufen"],
+    ["agent-request", "Agent-Aktion"]
+  ] as const)("beschriftet %s wie die Webverwaltung", (action, label) => {
+    expect(formatAuditAction(action)).toBe(label);
+  });
+});
 
 describe("formatDateTime", () => {
   it("stürzt bei ungültigen API-Zeitstempeln nicht ab", () => {
