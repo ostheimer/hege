@@ -2,7 +2,6 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import {
   ASSIGNABLE_MEMBER_ROLES,
   type MembershipSummary,
-  type PlatformAuditAction,
   type PlatformUserListResponse,
   type PlatformUserSummary,
   type Role
@@ -31,7 +30,7 @@ import {
   updatePlatformMembership,
   updatePlatformUser
 } from "../../lib/api";
-import { formatDateTime, formatRoleLabel } from "../../lib/format";
+import { formatAuditAction, formatDateTime, formatRoleLabel } from "../../lib/format";
 import { useSessionSnapshot } from "../../lib/session";
 import { cardSurface } from "../../lib/surfaces";
 import { type ThemeColors, useThemeColors } from "../../lib/theme";
@@ -323,18 +322,6 @@ function InputField({ label, ...props }: { label: string } & ComponentProps<type
 function AuditList({ audit }: { audit: PlatformUserListResponse["audit"] }) {
   const styles = useThemedStyles(createStyles);
   return <View style={styles.auditCard}><Text style={styles.sectionLabel}>Letzte Admin-Aktionen</Text>{audit.map((entry) => <View key={entry.id} style={styles.auditRow}><Text style={styles.auditAction}>{formatAuditAction(entry.action)}</Text><Text style={styles.meta}>{entry.actorName}{entry.targetName ? ` · ${entry.targetName}` : ""}</Text><Text style={styles.meta}>{formatDateTime(entry.createdAt)}</Text></View>)}{audit.length === 0 ? <Text style={styles.meta}>Noch keine Admin-Aktionen protokolliert.</Text> : null}</View>;
-}
-
-function formatAuditAction(action: PlatformAuditAction) {
-  const labels: Record<PlatformAuditAction, string> = {
-    "impersonation-started": "Impersonation gestartet",
-    "impersonation-ended": "Impersonation beendet",
-    "user-updated": "Benutzer geändert",
-    "user-disabled": "Benutzer deaktiviert",
-    "user-enabled": "Benutzer aktiviert",
-    "membership-updated": "Mitgliedschaft geändert"
-  };
-  return labels[action];
 }
 
 const createStyles = (theme: ThemeColors) => ({

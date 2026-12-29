@@ -1,4 +1,4 @@
-import type { DashboardResponse, EinrichtungZustand } from "@hege/domain";
+import type { DashboardResponse, EinrichtungZustand, PlatformAuditAction } from "@hege/domain";
 import { parseApiTimestamp } from "./api-timestamp";
 
 const dateTimeFormatter = new Intl.DateTimeFormat("de-AT", {
@@ -13,6 +13,22 @@ const timeFormatter = new Intl.DateTimeFormat("de-AT", {
   hour: "2-digit",
   minute: "2-digit"
 });
+
+export function formatAuditAction(action: PlatformAuditAction) {
+  const labels: Record<PlatformAuditAction, string> = {
+    "impersonation-started": "Impersonation gestartet",
+    "impersonation-ended": "Impersonation beendet",
+    "user-updated": "Benutzer geändert",
+    "user-disabled": "Benutzer deaktiviert",
+    "user-enabled": "Benutzer aktiviert",
+    "membership-updated": "Mitgliedschaft geändert",
+    "agent-account-created": "Agent-Konto angelegt",
+    "agent-key-created": "Agent-Schlüssel angelegt",
+    "agent-key-revoked": "Agent-Schlüssel widerrufen",
+    "agent-request": "Agent-Aktion"
+  };
+  return labels[action];
+}
 
 export function formatDateTime(value: string) {
   const date = parseDate(value);
